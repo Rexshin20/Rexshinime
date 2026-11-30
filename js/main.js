@@ -32,26 +32,23 @@
         $(this).css('background-image', 'url(' + bg + ')');
     });
 
-    // Pencarian cepat di beranda dan halaman katalog
-    function goSearch(inputSelector) {
-        var q = $(inputSelector).val().trim();
+    // Pencarian cepat (beranda & katalog memakai satu form yang sama)
+    $('#homeSearchForm').on('submit', function (e) {
+        e.preventDefault();
+        var q = $('#homeSearchInput').val().trim();
         if (!q) return;
 
         var url = './categories.html?q=' + encodeURIComponent(q);
         var filter = $('#apiFilterSelect').length ? $('#apiFilterSelect').val() : '';
         if (filter && filter !== 'all') url += '&filter=' + encodeURIComponent(filter);
         window.location.href = url;
+    });
+
+    // Tampilkan kata kunci yang sedang dipakai di kolom pencarian
+    if ($('#homeSearchInput').length) {
+        var currentQ = new URLSearchParams(window.location.search).get('q');
+        if (currentQ) $('#homeSearchInput').val(currentQ);
     }
-
-    $('#homeSearchForm').on('submit', function (e) {
-        e.preventDefault();
-        goSearch('#homeSearchInput');
-    });
-
-    $('#catalogSearchForm').on('submit', function (e) {
-        e.preventDefault();
-        goSearch('#catalogSearchInput');
-    });
 
     /*------------------
 		Navigation

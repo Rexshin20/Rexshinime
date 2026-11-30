@@ -261,6 +261,41 @@
             .trim();
     }
 
+    function compactTitle(value) {
+        return normalizeTitle(value).replace(/\s+/g, '');
+    }
+
+    function editDistance(a, b) {
+        if (a === b) return 0;
+        var previous = [];
+        var current = [];
+        var i, j;
+        for (j = 0; j <= b.length; j++) previous[j] = j;
+        for (i = 1; i <= a.length; i++) {
+            current = [i];
+            for (j = 1; j <= b.length; j++) {
+                var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+                current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+            }
+            previous = current;
+        }
+        return previous[b.length];
+    }
+
+    // "onepice" tetap ketemu "One Piece": cari substring compact dan toleransi
+    // satu huruf salah/hilang.
+    function fuzzyCompactScore(title, needle) {
+        if (!needle) return 0;
+        if (title.indexOf(needle) !== -1) return 3;
+
+        for (var len = Math.max(1, needle.length - 1); len <= needle.length + 1; len++) {
+            for (var i = 0; i + len <= title.length; i++) {
+                if (editDistance(needle, title.substr(i, len)) <= 1) return 2;
+            }
+        }
+        return 0;
+    }
+
     function saveHdCacheSoon() {
         if (hdSaveTimer) return;
         hdSaveTimer = setTimeout(function () {
@@ -766,6 +801,7 @@
     // terjadi, filter daftar anime dari /unlimited sebagai cadangan.
     function fallbackSearch(target, options, render, onDone) {
         var query = (options.query && options.query.q) || '';
+        var needle = compactTitle(query);
         var tokens = normalizeTitle(query).split(' ').filter(function (word) {
             return word.length >= 2;
         });
@@ -776,12 +812,14 @@
             };
             var scoreOf = function (row) {
                 var title = titleOf(row);
-                return tokens.reduce(function (score, word) {
-                    return score + (title.indexOf(word) !== -1 ? 1 : 0);
-                }, 0);
+                var score = fuzzyCompactScore(title.replace(/\s+/g, ''), needle);
+                tokens.forEach(function (word) {
+                    if (title.indexOf(word) !== -1) score += 1;
+                });
+                return score;
             };
 
-            var results = tokens.length ? all.filter(function (row) {
+            var results = (needle || tokens.length) ? all.filter(function (row) {
                 return scoreOf(row) > 0;
             }) : [];
             results.sort(function (a, b) { return scoreOf(b) - scoreOf(a); });
