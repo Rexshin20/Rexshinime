@@ -188,6 +188,44 @@
             .replace(/-\d+x\d+(?=\.[a-zA-Z0-9]+(?:\?|#|$))/i, '');
     }
 
+    function svgEscape(value) {
+        return String(value === undefined || value === null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&apos;');
+    }
+
+    // Poster cadangan dibuat lokal supaya tidak pernah ada kartu kosong walaupun
+    // API detail/AniList gagal atau kena rate limit.
+    function fallbackPoster(title) {
+        var clean = String(title || '').trim() || 'Anime';
+        var words = clean.split(/\s+/).filter(Boolean);
+        var initials = (words[0] || clean).charAt(0);
+        if (words[1]) initials += words[1].charAt(0);
+        initials = initials.toUpperCase() || 'A';
+
+        var hash = 0;
+        for (var i = 0; i < clean.length; i++) {
+            hash = (hash * 31 + clean.charCodeAt(i)) % 360;
+        }
+        var hue = hash;
+        var label = clean.length > 34 ? clean.slice(0, 32) + '…' : clean;
+
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="460" height="650" viewBox="0 0 460 650">' +
+            '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0" stop-color="hsl(' + hue + ',48%,26%)"/>' +
+            '<stop offset="1" stop-color="hsl(' + ((hue + 45) % 360) + ',52%,11%)"/>' +
+            '</linearGradient></defs>' +
+            '<rect width="460" height="650" fill="url(#g)"/>' +
+            '<circle cx="230" cy="250" r="118" fill="#fff" opacity="0.06"/>' +
+            '<text x="230" y="292" text-anchor="middle" font-family="Arial,sans-serif" font-size="112" font-weight="700" fill="#fff" opacity="0.88">' + svgEscape(initials) + '</text>' +
+            '<text x="230" y="574" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#fff">' + svgEscape(label) + '</text>' +
+            '</svg>';
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
     // ---------- Poster HD dari AniList ----------
     // Poster dari API Otakudesu biasanya 225x318 (pecah kalau dipasang di kartu
     // 330px atau hero). AniList menyediakan cover 460x650, jadi dipakai sebagai
@@ -245,15 +283,11 @@
         if (!el || !url || !isAttached(el)) return;
 
         if (el.tagName === 'IMG') {
-            var original = el.getAttribute('data-original-src');
-            if (original === null) {
-                original = el.getAttribute('src') || '';
-                el.setAttribute('data-original-src', original);
-            }
             if (el.getAttribute('src') === url) return;
+            var label = el.getAttribute('data-hd-title') || el.getAttribute('alt') || '';
             el.onerror = function () {
                 this.onerror = null;
-                this.src = original || './img/poster-placeholder.svg';
+                this.src = fallbackPoster(label);
             };
             el.src = url;
         } else {
@@ -363,7 +397,9 @@
     function enrichHdPosters(target) {
         if (!target || !target.querySelectorAll) return;
 
-        var nodes = target.querySelectorAll('[data-hd-title]');
+        var nodes = [];
+        if (target.matches && target.matches('[data-hd-title]')) nodes.push(target);
+        Array.prototype.push.apply(nodes, target.querySelectorAll('[data-hd-title]'));
         Array.prototype.forEach.call(nodes, function (el) {
             var title = el.getAttribute('data-hd-title');
             var key = normalizeTitle(title);
@@ -400,9 +436,9 @@
         var rating = readField(item, f.rating) || item.score || '';
 
         var detailUrl = './anime-details.html?id=' + encodeURIComponent(id);
-        var placeholder = './img/poster-placeholder.svg';
+        var placeholder = fallbackPoster(title);
         var posterFull = poster ? posterHi(poster) : placeholder;
-        var fallback = poster ? "this.onerror=null;this.src='" + placeholder + "'" : '';
+        var fallback = "this.onerror=null;this.src='" + esc(placeholder) + "'";
 
         var html = '<div class="col-lg-4 col-md-6 col-sm-6">';
         html += '<div class="product__item">';
@@ -429,12 +465,11 @@
         var episodes = readField(item, f.episodes) || item.episode_count || item.total_episode || '';
         var rating = readField(item, f.rating) || item.score || '';
         var detailUrl = './anime-details.html?id=' + encodeURIComponent(id);
-        var posterFull = posterHi(poster);
+        var posterFull = poster ? posterHi(poster) : fallbackPoster(title);
 
         var html = '<a class="product__sidebar__view__item set-bg" href="' + detailUrl + '"' +
-            ' data-hd-title="' + esc(title) + '"';
-        if (poster) html += ' style="background-image:url(&quot;' + esc(posterFull) + '&quot;);display:block;"';
-        else html += ' style="display:block;"';
+            ' data-hd-title="' + esc(title) + '"' +
+            ' style="background-image:url(&quot;' + esc(posterFull) + '&quot;);display:block;"';
         html += '>';
         if (episodes) html += '<div class="ep">' + esc(episodes) + '</div>';
         if (rating) html += '<div class="view"><i class="fa fa-star"></i> ' + esc(rating) + '</div>';
@@ -510,11 +545,11 @@
                 var desc = readField(item, f.description) || 'Tonton anime sub Indo terbaru dan terpopuler.';
                 var label = item.current_episode || (i === 0 ? 'Trending' : i === 1 ? 'Populer' : 'Terbaru');
                 var detailUrl = './anime-details.html?id=' + encodeURIComponent(id);
-                var bg = posterHi(poster);
+                var bg = poster ? posterHi(poster) : fallbackPoster(title);
 
-                var slide = '<div class="hero__items set-bg" data-hd-title="' + esc(title) + '"';
-                if (bg) slide += ' style="background-image:url(&quot;' + esc(bg) + '&quot;)"';
-                slide += ' data-setbg="' + esc(bg) + '">';
+                var slide = '<div class="hero__items set-bg" data-hd-title="' + esc(title) + '"' +
+                    ' style="background-image:url(&quot;' + esc(bg) + '&quot;)"' +
+                    ' data-setbg="' + esc(bg) + '">';
                 slide += '<div class="row"><div class="col-lg-7"><div class="hero__text">';
                 slide += '<div class="label">' + esc(label) + '</div>';
                 slide += '<h2>' + esc(title) + '</h2>';
@@ -622,9 +657,10 @@
         if (!img || !url) return;
         // Poster HD dari AniList sudah lebih tajam; jangan ditimpa poster 225px.
         if (img.getAttribute('data-hd-applied') === '1') return;
+        var label = img.getAttribute('data-hd-title') || img.getAttribute('alt') || '';
         img.onerror = function () {
             this.onerror = null;
-            this.src = './img/poster-placeholder.svg';
+            this.src = fallbackPoster(label);
         };
         img.src = posterHi(url);
     }
@@ -658,6 +694,8 @@
             if (poster && isAttached(job.img)) {
                 setPoster(job.img, poster);
                 rememberPoster(job.id, poster);
+            } else if (isAttached(job.img) && job.img.getAttribute('data-hd-applied') !== '1') {
+                job.img.src = fallbackPoster(job.title);
             }
         }).catch(function (error) {
             // Kena rate limit: tunda sebentar lalu coba sekali lagi.
@@ -665,6 +703,9 @@
                 job.tries = 1;
                 posterQueue.unshift(job);
                 posterCooldownUntil = Date.now() + 20000;
+            }
+            if (isAttached(job.img) && job.img.getAttribute('data-hd-applied') !== '1') {
+                job.img.src = fallbackPoster(job.title);
             }
         }).then(function () {
             posterActive--;
@@ -675,7 +716,11 @@
     }
 
     function queuePoster(img, id) {
-        posterQueue.push({ img: img, id: id });
+        posterQueue.push({
+            img: img,
+            id: id,
+            title: img.getAttribute('data-hd-title') || img.getAttribute('alt') || ''
+        });
         pumpPosterQueue();
     }
 
@@ -823,8 +868,10 @@
         setText('#detailDuration', duration);
 
         var posterEl = document.querySelector('#detailPoster');
-        if (posterEl && poster) {
-            posterEl.style.backgroundImage = 'url("' + posterHi(poster) + '")';
+        if (posterEl) {
+            posterEl.setAttribute('data-hd-title', title);
+            posterEl.style.backgroundImage = 'url("' + (poster ? posterHi(poster) : fallbackPoster(title)) + '")';
+            enrichHdPosters(posterEl);
         }
 
         var watchEl = document.querySelector('#detailWatch');
@@ -875,10 +922,24 @@
         }).catch(function (error) {
             console.error('Gagal memuat detail:', error);
 
-            setText('#detailBreadcrumb', 'Detail Anime');
-            setText('#detailTitle', 'Gagal memuat detail');
+            var title = String(id)
+                .replace(/-sub(?:title)?-indonesia$/i, '')
+                .replace(/-sub-indo$/i, '')
+                .replace(/-/g, ' ')
+                .replace(/\b\w/g, function (c) { return c.toUpperCase(); })
+                .trim() || 'Anime';
+
+            setText('#detailBreadcrumb', title);
+            setText('#detailTitle', title);
             setText('#detailDescription', 'Data anime tidak bisa dimuat. Coba refresh halaman atau pilih anime lain dari Daftar Anime.');
             if (watchEl) watchEl.style.display = 'none';
+
+            var posterEl = document.querySelector('#detailPoster');
+            if (posterEl) {
+                posterEl.setAttribute('data-hd-title', title);
+                posterEl.style.backgroundImage = 'url("' + fallbackPoster(title) + '")';
+                enrichHdPosters(posterEl);
+            }
         });
     }
 
