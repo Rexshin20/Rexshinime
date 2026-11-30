@@ -888,12 +888,30 @@
     // iframe; kita tampilkan keterangan + tombol buka di tab baru.
     var EMBED_BLOCKED_PATTERN = /desustream|odcdn|odstream/i;
 
-    function isBlockedEmbed(url, label) {
-        return EMBED_BLOCKED_PATTERN.test(String(url || '') + ' ' + String(label || ''));
+    // filedon.co, blogger.com (label "blogs"), dan vidhide menyisipkan iklan
+    // di dalam player. Supaya iklan tidak muncul di halaman kita, semuanya
+    // dibuka di tab baru saja. MEGA diprioritaskan karena embed-nya bersih.
+    var AD_PRONE_PATTERN = /filedon|blogger|blogs|vidhide/i;
+
+    function matchesPattern(pattern, url, label) {
+        return pattern.test(String(url || '') + ' ' + String(label || ''));
+    }
+
+    function isFrameBlockedEmbed(url, label) {
+        return matchesPattern(EMBED_BLOCKED_PATTERN, url, label);
+    }
+
+    function isAdProneEmbed(url, label) {
+        return matchesPattern(AD_PRONE_PATTERN, url, label);
+    }
+
+    function isAdProneOption(option) {
+        return isAdProneEmbed(option && option.url, option && (option.server || option.label));
     }
 
     function isBlockedOption(option) {
-        return isBlockedEmbed(option && option.url, option && (option.server || option.label));
+        return isFrameBlockedEmbed(option && option.url, option && (option.server || option.label)) ||
+            isAdProneOption(option);
     }
 
     function optionScore(option) {
@@ -958,12 +976,17 @@
         var titleEl = document.getElementById('playerFallbackTitle');
         var textEl = document.getElementById('playerFallbackText');
         var linkEl = document.getElementById('playerFallbackLink');
+        var adProne = isAdProneOption(option);
 
-        var message = reason || ('Penyedia ' + (option.server || 'stream') + ' membatasi pemutaran di dalam situs lain. Silakan buka di tab baru atau pilih server lain di bawah.');
+        var defaultMessage = adProne
+            ? 'Penyedia ini memasang iklan di dalam video. Supaya tidak mengganggu, silakan buka di tab baru atau pilih server lain seperti MEGA di bawah.'
+            : ('Penyedia ' + (option.server || 'stream') + ' membatasi pemutaran di dalam situs lain. Silakan buka di tab baru atau pilih server lain di bawah.');
+        var message = reason || defaultMessage;
 
         if (fallback) fallback.style.display = 'flex';
         if (titleEl) {
-            titleEl.textContent = option.main
+            if (adProne) titleEl.textContent = 'Server ini bisa ada iklan';
+            else titleEl.textContent = option.main
                 ? 'Stream utama tidak bisa diputar di situs'
                 : 'Server ini tidak bisa diputar di situs';
         }
@@ -1035,9 +1058,17 @@
 
         options.forEach(function (option, index) {
             var blocked = isBlockedOption(option);
+            var adProne = isAdProneOption(option);
+            var hint = adProne
+                ? ' <span style="font-size:11px;opacity:.7;">(bisa ada iklan)</span>'
+                : (blocked ? ' <span style="font-size:11px;opacity:.7;">(tab baru)</span>' : '');
+            var tooltip = adProne
+                ? 'Penyedia ini memasang iklan, dibuka di tab baru'
+                : (blocked ? 'Tidak bisa diputar di dalam situs' : '');
+
             html += '<a href="#" class="srv-btn' + (index === activeIndex ? ' active' : '') + '" data-index="' + index + '"' +
-                (blocked ? ' title="Tidak bisa diputar di dalam situs"' : '') + '>' +
-                esc(option.label) + (blocked ? ' <span style="font-size:11px;opacity:.7;">(tab baru)</span>' : '') +
+                (tooltip ? ' title="' + esc(tooltip) + '"' : '') + '>' +
+                esc(option.label) + hint +
                 '</a>';
         });
 
