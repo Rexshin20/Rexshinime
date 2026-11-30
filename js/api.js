@@ -762,28 +762,74 @@
         });
     }
 
+    // Endpoint /search/:q kadang balas 500 untuk kata kunci tertentu. Kalau itu
+    // terjadi, filter daftar anime dari /unlimited sebagai cadangan.
+    function fallbackSearch(target, options, render, onDone) {
+        var query = (options.query && options.query.q) || '';
+        var tokens = normalizeTitle(query).split(' ').filter(function (word) {
+            return word.length >= 2;
+        });
+
+        return listData({ endpoint: 'all', dataPath: 'data.list' }).then(function (all) {
+            var titleOf = function (row) {
+                return normalizeTitle(readField(row, (cfg().fields || {}).title) || row.title || '');
+            };
+            var scoreOf = function (row) {
+                var title = titleOf(row);
+                return tokens.reduce(function (score, word) {
+                    return score + (title.indexOf(word) !== -1 ? 1 : 0);
+                }, 0);
+            };
+
+            var results = tokens.length ? all.filter(function (row) {
+                return scoreOf(row) > 0;
+            }) : [];
+            results.sort(function (a, b) { return scoreOf(b) - scoreOf(a); });
+
+            if (!results.length) {
+                target.innerHTML = statusHtml('Anime dengan kata kunci "' + esc(query) + '" tidak ditemukan.');
+                if (typeof onDone === 'function') onDone([], 0);
+                return;
+            }
+
+            target.innerHTML = results.map(render).join('');
+            enrichPosters(target);
+            enrichHdPosters(target);
+            if (typeof onDone === 'function') onDone(results, results.length);
+        }).catch(function () {
+            target.innerHTML = statusHtml('Pencarian sedang terganggu. Coba lagi sebentar.');
+            if (typeof onDone === 'function') onDone([], 0);
+        });
+    }
+
     function renderRows(target, options, onDone) {
         target.innerHTML = statusHtml('Memuat data dari API...');
 
         return listData(options).then(function (semua) {
             var total = semua.length;
             var rows = semua;
+            var render = pickRenderer(options.type);
 
             if (options.offset) rows = rows.slice(options.offset);
             if (options.limit) rows = rows.slice(0, options.limit);
 
             if (!rows.length) {
+                if (options.endpoint === 'search' && options.query && options.query.q) {
+                    return fallbackSearch(target, options, render, onDone);
+                }
                 target.innerHTML = statusHtml('Belum ada data.');
                 if (typeof onDone === 'function') onDone(rows, total);
                 return;
             }
 
-            var render = pickRenderer(options.type);
             target.innerHTML = rows.map(render).join('');
             if (options.endpoint === 'all') enrichPosters(target);
             enrichHdPosters(target);
             if (typeof onDone === 'function') onDone(rows, total);
         }).catch(function (error) {
+            if (options.endpoint === 'search' && options.query && options.query.q) {
+                return fallbackSearch(target, options, pickRenderer(options.type), onDone);
+            }
             target.innerHTML = errorHtml(error);
             if (typeof onDone === 'function') onDone([], 0);
         });

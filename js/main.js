@@ -32,40 +32,25 @@
         $(this).css('background-image', 'url(' + bg + ')');
     });
 
-    // Search model
-    $('.search-switch').on('click', function (e) {
-        e.preventDefault();
-        $('.search-model').fadeIn(400);
-    });
-
-    $('.search-close-switch').on('click', function () {
-        $('.search-model').fadeOut(400, function () {
-            $('#search-input').val('');
-        });
-    });
-
-    $('.search-model-form').on('submit', function (e) {
-        e.preventDefault();
-        var q = $('#search-input').val().trim();
+    // Pencarian cepat di beranda dan halaman katalog
+    function goSearch(inputSelector) {
+        var q = $(inputSelector).val().trim();
         if (!q) return;
 
-        if ($('#apiList').length && window.AnimeAPI) {
-            window.AnimeAPI.loadList('#apiList', {
-                endpoint: 'search',
-                query: { q: q }
-            });
-            $('.search-model').fadeOut(400);
-        } else {
-            window.location.href = './categories.html?q=' + encodeURIComponent(q);
-        }
-    });
+        var url = './categories.html?q=' + encodeURIComponent(q);
+        var filter = $('#apiFilterSelect').length ? $('#apiFilterSelect').val() : '';
+        if (filter && filter !== 'all') url += '&filter=' + encodeURIComponent(filter);
+        window.location.href = url;
+    }
 
-    // Pencarian cepat di beranda (lebih mudah dipakai pengunjung awam)
     $('#homeSearchForm').on('submit', function (e) {
         e.preventDefault();
-        var q = $('#homeSearchInput').val().trim();
-        if (!q) return;
-        window.location.href = './categories.html?q=' + encodeURIComponent(q);
+        goSearch('#homeSearchInput');
+    });
+
+    $('#catalogSearchForm').on('submit', function (e) {
+        e.preventDefault();
+        goSearch('#catalogSearchInput');
     });
 
     /*------------------
