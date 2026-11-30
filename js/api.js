@@ -10,10 +10,6 @@
         return window.ANIME_API || {};
     }
 
-    function isDemo() {
-        return cfg().demo === true;
-    }
-
     function esc(value) {
         return String(value === undefined || value === null ? '' : value)
             .replace(/&/g, '&amp;')
@@ -192,6 +188,207 @@
             .replace(/-\d+x\d+(?=\.[a-zA-Z0-9]+(?:\?|#|$))/i, '');
     }
 
+    // ---------- Poster HD dari AniList ----------
+    // Poster dari API Otakudesu biasanya 225x318 (pecah kalau dipasang di kartu
+    // 330px atau hero). AniList menyediakan cover 460x650, jadi dipakai sebagai
+    // pengganti. Kalau judul tidak ketemu, poster API tetap dipakai.
+    var HD_CACHE_KEY = 'rexshinime.hdposters.v1';
+    var HD_CACHE_LIMIT = 1500;
+    var HD_ENDPOINT = 'https://graphql.anilist.co';
+    // AniList membatasi 30 cost per menit. Satu judul = 1 cost, jadi cukup
+    // sekali request untuk 30 judul teratas (hero + grid beranda).
+    var HD_BATCH_SIZE = 30;
+    var HD_BATCH_DELAY = 60000;
+    var hdCache = (function () {
+        try {
+            var saved = JSON.parse(window.localStorage.getItem(HD_CACHE_KEY) || '{}');
+            return saved && typeof saved === 'object' ? saved : {};
+        } catch (error) {
+            return {};
+        }
+    })();
+    var hdRequested = {};
+    var hdPending = {};
+    var hdWaiters = {};
+    var hdScanTimer = null;
+    var hdSaveTimer = null;
+    var hdCooldownUntil = 0;
+
+    function normalizeTitle(value) {
+        return String(value || '')
+            .toLowerCase()
+            .replace(/\bsub(?:title)?\s*indo(?:nesia)?\b/g, ' ')
+            .replace(/[^a-z0-9]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function saveHdCacheSoon() {
+        if (hdSaveTimer) return;
+        hdSaveTimer = setTimeout(function () {
+            hdSaveTimer = null;
+            try {
+                var keys = Object.keys(hdCache);
+                if (keys.length > HD_CACHE_LIMIT) {
+                    keys.slice(0, keys.length - HD_CACHE_LIMIT).forEach(function (key) {
+                        delete hdCache[key];
+                    });
+                }
+                window.localStorage.setItem(HD_CACHE_KEY, JSON.stringify(hdCache));
+            } catch (error) {
+                // localStorage penuh/diblokir: poster HD tetap tampil di halaman ini.
+            }
+        }, 800);
+    }
+
+    function applyHdPoster(el, url) {
+        if (!el || !url || !isAttached(el)) return;
+
+        if (el.tagName === 'IMG') {
+            var original = el.getAttribute('data-original-src');
+            if (original === null) {
+                original = el.getAttribute('src') || '';
+                el.setAttribute('data-original-src', original);
+            }
+            if (el.getAttribute('src') === url) return;
+            el.onerror = function () {
+                this.onerror = null;
+                this.src = original || './img/poster-placeholder.svg';
+            };
+            el.src = url;
+        } else {
+            var originalBg = el.getAttribute('data-original-bg');
+            if (originalBg === null) {
+                var match = String(el.style.backgroundImage || '').match(/url\(["']?([^"')]+)["']?\)/);
+                originalBg = match ? match[1] : (el.getAttribute('data-setbg') || '');
+                el.setAttribute('data-original-bg', originalBg);
+            }
+            el.style.backgroundImage = 'url("' + url + '")' +
+                (originalBg ? ', url("' + originalBg + '")' : '');
+        }
+
+        el.setAttribute('data-hd-applied', '1');
+    }
+
+    function retryHdEntries(entries, delay) {
+        hdCooldownUntil = Date.now() + delay;
+        entries.forEach(function (entry) {
+            delete hdRequested[entry.key];
+            hdPending[entry.key] = entry;
+        });
+        if (!hdScanTimer) hdScanTimer = setTimeout(scanHdTargets, delay);
+    }
+
+    function fetchHdBatches(entries, start) {
+        if (start >= entries.length) return;
+
+        if (Date.now() < hdCooldownUntil) {
+            setTimeout(function () {
+                fetchHdBatches(entries, start);
+            }, hdCooldownUntil - Date.now());
+            return;
+        }
+
+        var batch = entries.slice(start, start + HD_BATCH_SIZE);
+        var aliases = batch.map(function (entry, index) {
+            // Page mengembalikan array kosong kalau judul tidak ketemu.
+            // Root Media malah melempar 404 dan bisa menggagalkan batch.
+            return 'a' + index + ': Page(perPage: 1) { media(search: ' + JSON.stringify(entry.title) +
+                ', type: ANIME) { coverImage { extraLarge large } } }';
+        }).join('\n');
+
+        fetch(HD_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ query: 'query {\n' + aliases + '\n}' })
+        }).then(function (response) {
+            if (response.status === 429) {
+                var limited = new Error('HTTP 429');
+                limited.status = 429;
+                throw limited;
+            }
+            // AniList mengembalikan 404 kalau sebagian judul tidak ketemu,
+            // tapi judul lain tetap ada di response. Tetap dipakai.
+            if (response.status === 404) return response.json();
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        }).then(function (json) {
+            var data = (json && json.data) || {};
+
+            batch.forEach(function (entry, index) {
+                var result = data['a' + index];
+                var first = result && result.media && result.media[0];
+                var url = first && first.coverImage && (first.coverImage.extraLarge || first.coverImage.large);
+                if (!url) return;
+
+                hdCache[entry.key] = url;
+                entry.nodes.forEach(function (el) { applyHdPoster(el, url); });
+
+                var waiters = hdWaiters[entry.key] || [];
+                waiters.forEach(function (el) { applyHdPoster(el, url); });
+                delete hdWaiters[entry.key];
+            });
+
+            saveHdCacheSoon();
+        }).catch(function (error) {
+            if (error && error.status === 429) {
+                retryHdEntries(batch, HD_BATCH_DELAY);
+            } else {
+                batch.forEach(function (entry) { delete hdWaiters[entry.key]; });
+            }
+        }).then(function () {
+            if (start + HD_BATCH_SIZE < entries.length) {
+                setTimeout(function () {
+                    fetchHdBatches(entries, start + HD_BATCH_SIZE);
+                }, HD_BATCH_DELAY);
+            }
+        });
+    }
+
+    function scanHdTargets() {
+        hdScanTimer = null;
+
+        var entries = Object.keys(hdPending).map(function (key) {
+            return hdPending[key];
+        });
+        hdPending = {};
+        if (!entries.length) return;
+
+        // Prioritaskan yang paling atas. Sisanya tetap pakai poster dari API.
+        entries = entries.slice(0, HD_BATCH_SIZE);
+        entries.forEach(function (entry) { hdRequested[entry.key] = true; });
+        fetchHdBatches(entries, 0);
+    }
+
+    function enrichHdPosters(target) {
+        if (!target || !target.querySelectorAll) return;
+
+        var nodes = target.querySelectorAll('[data-hd-title]');
+        Array.prototype.forEach.call(nodes, function (el) {
+            var title = el.getAttribute('data-hd-title');
+            var key = normalizeTitle(title);
+            if (!key) return;
+
+            if (hdCache[key]) {
+                applyHdPoster(el, hdCache[key]);
+                return;
+            }
+
+            if (hdRequested[key]) {
+                (hdWaiters[key] = hdWaiters[key] || []).push(el);
+                return;
+            }
+
+            var entry = hdPending[key];
+            if (!entry) {
+                entry = hdPending[key] = { key: key, title: title, nodes: [] };
+            }
+            entry.nodes.push(el);
+        });
+
+        if (!hdScanTimer) hdScanTimer = setTimeout(scanHdTargets, 120);
+    }
+
     function renderCard(item) {
         var f = cfg().fields || {};
         var id = readField(item, f.id) || item.slug || item.animeId || item.id || '';
@@ -211,7 +408,7 @@
         html += '<div class="product__item">';
         html += '<a class="product__item__pic" href="' + detailUrl + '">';
         html += '<img src="' + esc(posterFull) + '" alt="' + esc(title) + '" loading="lazy"' +
-            ' data-anime-id="' + esc(id) + '"' +
+            ' data-anime-id="' + esc(id) + '" data-hd-title="' + esc(title) + '"' +
             (fallback ? ' onerror="' + fallback + '"' : '') + '>';
         if (episodes) html += '<div class="ep">' + esc(episodes) + '</div>';
         if (rating) html += '<div class="view"><i class="fa fa-star"></i> ' + esc(rating) + '</div>';
@@ -234,7 +431,8 @@
         var detailUrl = './anime-details.html?id=' + encodeURIComponent(id);
         var posterFull = posterHi(poster);
 
-        var html = '<a class="product__sidebar__view__item set-bg" href="' + detailUrl + '"';
+        var html = '<a class="product__sidebar__view__item set-bg" href="' + detailUrl + '"' +
+            ' data-hd-title="' + esc(title) + '"';
         if (poster) html += ' style="background-image:url(&quot;' + esc(posterFull) + '&quot;);display:block;"';
         else html += ' style="display:block;"';
         html += '>';
@@ -257,16 +455,8 @@
         return statusHtml('Gagal memuat data: ' + error.message);
     }
 
-    function demoData(key) {
-        return (window.ANIME_DEMO || {})[key];
-    }
-
     // ---------- Halaman depan ----------
     function sectionData(section) {
-        if (isDemo()) {
-            return Promise.resolve(demoData(section.demoKey) || []);
-        }
-
         return request(section.endpoint || 'home').then(function (response) {
             return pickArraySmart(response, section.dataPath || cfg().dataPath);
         });
@@ -289,6 +479,7 @@
 
                 var render = pickRenderer(section.type);
                 box.innerHTML = rows.map(render).join('');
+                enrichHdPosters(box);
             }).catch(function (error) {
                 box.innerHTML = errorHtml(error);
             });
@@ -302,16 +493,9 @@
             return;
         }
 
-        var promise;
-        if (isDemo()) {
-            promise = Promise.resolve(demoData('trending') || demoData('popular') || demoData('list') || []);
-        } else {
-            promise = request('home').then(function (response) {
-                return pickArraySmart(response, 'data.ongoing.animeList');
-            });
-        }
-
-        promise.then(function (rows) {
+        request('home').then(function (response) {
+            return pickArraySmart(response, 'data.ongoing.animeList');
+        }).then(function (rows) {
             if (!Array.isArray(rows) || !rows.length) {
                 if (typeof init === 'function') init();
                 return;
@@ -328,7 +512,7 @@
                 var detailUrl = './anime-details.html?id=' + encodeURIComponent(id);
                 var bg = posterHi(poster);
 
-                var slide = '<div class="hero__items set-bg"';
+                var slide = '<div class="hero__items set-bg" data-hd-title="' + esc(title) + '"';
                 if (bg) slide += ' style="background-image:url(&quot;' + esc(bg) + '&quot;)"';
                 slide += ' data-setbg="' + esc(bg) + '">';
                 slide += '<div class="row"><div class="col-lg-7"><div class="hero__text">';
@@ -342,6 +526,7 @@
 
             $slider.html(html);
             if (typeof init === 'function') init();
+            enrichHdPosters($slider[0]);
         }).catch(function () {
             if (typeof init === 'function') init();
         });
@@ -362,6 +547,7 @@
 
             rows = rows.slice(0, 8);
             row.innerHTML = rows.map(renderCard).join('');
+            enrichHdPosters(row);
             if (typeof onDone === 'function') onDone();
         }).catch(function (error) {
             row.innerHTML = errorHtml(error);
@@ -373,10 +559,6 @@
     function listData(options) {
         options = options || {};
 
-        if (isDemo()) {
-            return Promise.resolve(demoData(options.demoKey || 'list') || []);
-        }
-
         return request(
             options.endpoint || 'list',
             options.params,
@@ -384,6 +566,154 @@
         ).then(function (response) {
             var rows = pickArraySmart(response, options.dataPath || cfg().dataPath);
             return flattenRows(rows);
+        });
+    }
+
+    // ---------- Poster untuk endpoint "all" ----------
+    // /unlimited hanya mengirim title + animeId, jadi poster diambil dari /anime/:id.
+    // Hanya kartu yang terlihat yang diambil, maksimal 2 request sekaligus, dan
+    // hasilnya disimpan di localStorage supaya halaman lain tidak request ulang.
+    var POSTER_CACHE_KEY = 'rexshinime.posters.v1';
+    var POSTER_CACHE_LIMIT = 3000;
+    var POSTER_CONCURRENCY = 2;
+    var POSTER_DELAY = 220;
+    var posterCache = (function () {
+        try {
+            var saved = JSON.parse(window.localStorage.getItem(POSTER_CACHE_KEY) || '{}');
+            return saved && typeof saved === 'object' ? saved : {};
+        } catch (error) {
+            return {};
+        }
+    })();
+    var posterQueue = [];
+    var posterActive = 0;
+    var posterSaveTimer = null;
+    var posterCooldownUntil = 0;
+    var posterCooldownTimer = null;
+
+    function savePosterCache() {
+        posterSaveTimer = null;
+        try {
+            var keys = Object.keys(posterCache);
+            if (keys.length > POSTER_CACHE_LIMIT) {
+                keys.slice(0, keys.length - POSTER_CACHE_LIMIT).forEach(function (key) {
+                    delete posterCache[key];
+                });
+            }
+            window.localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(posterCache));
+        } catch (error) {
+            // localStorage penuh/diblokir: poster tetap tampil di halaman ini.
+        }
+    }
+
+    function rememberPoster(id, url) {
+        posterCache[id] = url;
+        if (posterSaveTimer) return;
+        posterSaveTimer = setTimeout(savePosterCache, 800);
+    }
+
+    function isAttached(el) {
+        if (!el) return false;
+        if (typeof el.isConnected === 'boolean') return el.isConnected;
+        return document.documentElement.contains(el);
+    }
+
+    function setPoster(img, url) {
+        if (!img || !url) return;
+        // Poster HD dari AniList sudah lebih tajam; jangan ditimpa poster 225px.
+        if (img.getAttribute('data-hd-applied') === '1') return;
+        img.onerror = function () {
+            this.onerror = null;
+            this.src = './img/poster-placeholder.svg';
+        };
+        img.src = posterHi(url);
+    }
+
+    function pumpPosterQueue() {
+        if (Date.now() < posterCooldownUntil) {
+            if (!posterCooldownTimer) {
+                posterCooldownTimer = setTimeout(function () {
+                    posterCooldownTimer = null;
+                    pumpPosterQueue();
+                }, posterCooldownUntil - Date.now());
+            }
+            return;
+        }
+
+        if (posterActive >= POSTER_CONCURRENCY || !posterQueue.length) return;
+
+        var job = posterQueue.shift();
+        posterActive++;
+
+        if (!isAttached(job.img)) {
+            posterActive--;
+            pumpPosterQueue();
+            return;
+        }
+
+        request('detail', { id: job.id }).then(function (response) {
+            var data = unwrap(response, cfg().dataPath) || {};
+            var f = cfg().fields || {};
+            var poster = readField(data, f.poster) || data.poster || data.thumb || '';
+            if (poster && isAttached(job.img)) {
+                setPoster(job.img, poster);
+                rememberPoster(job.id, poster);
+            }
+        }).catch(function (error) {
+            // Kena rate limit: tunda sebentar lalu coba sekali lagi.
+            if (job.tries !== 1 && String(error && error.message).indexOf('429') !== -1) {
+                job.tries = 1;
+                posterQueue.unshift(job);
+                posterCooldownUntil = Date.now() + 20000;
+            }
+        }).then(function () {
+            posterActive--;
+            setTimeout(pumpPosterQueue, POSTER_DELAY);
+        });
+
+        pumpPosterQueue();
+    }
+
+    function queuePoster(img, id) {
+        posterQueue.push({ img: img, id: id });
+        pumpPosterQueue();
+    }
+
+    var posterObserver = ('IntersectionObserver' in window) ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+
+            var img = entry.target;
+            posterObserver.unobserve(img);
+
+            var id = img.getAttribute('data-anime-id');
+            if (!id) return;
+
+            if (posterCache[id]) {
+                setPoster(img, posterCache[id]);
+                return;
+            }
+
+            queuePoster(img, id);
+        });
+    }, { rootMargin: '250px' }) : null;
+
+    function enrichPosters(target) {
+        posterQueue.length = 0;
+        if (posterObserver) posterObserver.disconnect();
+
+        var imgs = target.querySelectorAll('img[data-anime-id]');
+        Array.prototype.forEach.call(imgs, function (img) {
+            var id = img.getAttribute('data-anime-id');
+            if (!id) return;
+
+            if (posterCache[id]) {
+                setPoster(img, posterCache[id]);
+            } else if (posterObserver) {
+                posterObserver.observe(img);
+            } else {
+                queuePoster(img, id);
+            }
         });
     }
 
@@ -405,6 +735,8 @@
 
             var render = pickRenderer(options.type);
             target.innerHTML = rows.map(render).join('');
+            if (options.endpoint === 'all') enrichPosters(target);
+            enrichHdPosters(target);
             if (typeof onDone === 'function') onDone(rows, total);
         }).catch(function (error) {
             target.innerHTML = errorHtml(error);
@@ -424,7 +756,6 @@
             renderRows(el, {
                 endpoint: el.getAttribute('data-api-endpoint'),
                 dataPath: el.getAttribute('data-api-path') || cfg().dataPath,
-                demoKey: el.getAttribute('data-api-demo') || 'list',
                 limit: parseInt(el.getAttribute('data-api-limit'), 10) || 0,
                 type: el.getAttribute('data-api-type') || 'card'
             });
@@ -468,19 +799,28 @@
         var poster = readField(item, f.poster) || item.thumb || item.poster;
         var description = readField(item, f.description) || item.sinopsis || '';
         var genres = normalizeGenres(readField(item, f.genres));
-        var status = readField(item, f.status) || item.type || '';
+        var status = readField(item, f.status) || '';
         var epList = item.episode_lists || item.episodeList || item.episodes || [];
         var epCount = item.episode_count || (Array.isArray(epList) ? epList.length : '');
         var rating = readField(item, f.rating) || item.score || '';
         var releaseDate = item.release_date || item.aired || '';
+        var japanese = item.japanese || item.japanese_title || '';
+        var type = item.type || '';
+        var studios = item.studios || item.producers || '';
+        var duration = item.duration || '';
 
+        setText('#detailBreadcrumb', title);
         setText('#detailTitle', title);
+        setText('#detailJapanese', japanese);
         setText('#detailDescription', description);
         setText('#detailStatus', status);
         setText('#detailGenres', genres);
         setText('#detailEpisodes', epCount);
         setText('#detailRating', rating);
         setText('#detailYear', releaseDate);
+        setText('#detailType', type);
+        setText('#detailStudios', studios);
+        setText('#detailDuration', duration);
 
         var posterEl = document.querySelector('#detailPoster');
         if (posterEl && poster) {
@@ -520,137 +860,222 @@
 
     function loadDetail() {
         var id = getDetailId();
-        if (!id) return;
+        var watchEl = document.querySelector('#detailWatch');
 
-        var promise;
-        if (isDemo()) {
-            promise = Promise.resolve(demoData('detail') || {});
-        } else {
-            promise = request('detail', { id: id }).then(function (response) {
-                return unwrap(response, cfg().dataPath);
-            });
+        if (!id) {
+            // Tanpa ?id= halaman ini tidak punya data. Jangan tampilkan konten contoh.
+            if (watchEl) watchEl.style.display = 'none';
+            return;
         }
 
-        promise.then(function (item) {
+        request('detail', { id: id }).then(function (response) {
+            return unwrap(response, cfg().dataPath);
+        }).then(function (item) {
             fillDetail(item || {}, id);
         }).catch(function (error) {
             console.error('Gagal memuat detail:', error);
+
+            setText('#detailBreadcrumb', 'Detail Anime');
+            setText('#detailTitle', 'Gagal memuat detail');
+            setText('#detailDescription', 'Data anime tidak bisa dimuat. Coba refresh halaman atau pilih anime lain dari Daftar Anime.');
+            if (watchEl) watchEl.style.display = 'none';
         });
     }
 
-    // ---------- Pemindai Rekursif Semua Link Video (Blokir Link Web Otakudesu) ----------
-    function collectOtakudesuServers(data) {
+    // ---------- Player & daftar server ----------
+    // DesuStream/odcdn/odstream mengirim X-Frame-Options, jadi kalau di-embed
+    // yang muncul malah halaman error browser. Server begini tidak dimuat di
+    // iframe; kita tampilkan keterangan + tombol buka di tab baru.
+    var EMBED_BLOCKED_PATTERN = /desustream|odcdn|odstream/i;
+
+    function isBlockedEmbed(url, label) {
+        return EMBED_BLOCKED_PATTERN.test(String(url || '') + ' ' + String(label || ''));
+    }
+
+    function isBlockedOption(option) {
+        return isBlockedEmbed(option && option.url, option && (option.server || option.label));
+    }
+
+    function optionScore(option) {
+        if (isBlockedOption(option)) return -1;
+
+        var quality = parseInt(option.quality, 10) || 0;
+        var provider = String(option.server || '').toLowerCase();
+        var providerBonus = 0;
+
+        if (provider.indexOf('blog') !== -1) providerBonus = 30;
+        else if (provider.indexOf('filedon') !== -1) providerBonus = 20;
+        else if (provider.indexOf('mega') !== -1) providerBonus = 10;
+
+        return quality * 100 + providerBonus;
+    }
+
+    function buildServerOptions(data) {
         var options = [];
-        var seen = {};
 
-        function addOption(label, url) {
-            if (!url || typeof url !== 'string' || url.indexOf('http') !== 0) return;
-            var lower = url.toLowerCase();
-            // Blokir URL ke web utama Otakudesu, API internal, atau file gambar
-            if (lower.indexOf('otakudesu') !== -1 || lower.indexOf('sankavollerei.web.id') !== -1 || /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(lower)) return;
-            if (seen[url]) return;
-            seen[url] = true;
-            options.push({ label: label, url: url });
+        if (data.defaultStreamingUrl) {
+            options.push({
+                label: 'Stream Utama (Default)',
+                quality: 'Default',
+                server: 'DesuStream',
+                main: true,
+                url: data.defaultStreamingUrl
+            });
         }
 
-        var mainStream = data.stream_url || data.streamUrl || data.defaultStreamingUrl || data.url;
-        if (mainStream) {
-            addOption('Stream Utama (Default)', mainStream);
-        }
-
-        function scanNode(node, contextLabel) {
-            if (!node) return;
-            if (Array.isArray(node)) {
-                node.forEach(function (item, idx) {
-                    var itemLabel = '';
-                    if (item && typeof item === 'object') {
-                        itemLabel = item.resolution || item.quality || item.provider || item.name || item.title || '';
-                    }
-                    var nextCtx = [contextLabel, itemLabel].filter(Boolean).join(' - ') || ('Server ' + (idx + 1));
-                    scanNode(item, nextCtx);
+        var qualities = (data.server && data.server.qualities) || [];
+        qualities.forEach(function (quality) {
+            (quality.serverList || []).forEach(function (server) {
+                var provider = String(server.title || '').trim();
+                options.push({
+                    label: quality.title + ' - ' + provider,
+                    quality: quality.title,
+                    server: provider,
+                    serverId: server.serverId,
+                    url: ''
                 });
-                return;
-            }
-            if (typeof node === 'object') {
-                var directUrl = node.stream_url || node.url || node.href || node.link || '';
-                if (typeof directUrl === 'string' && directUrl.indexOf('http') === 0) {
-                    var label = contextLabel || node.provider || node.name || node.title || 'Mirror';
-                    addOption(label, directUrl);
-                }
+            });
+        });
 
-                Object.keys(node).forEach(function (key) {
-                    // Lewati otakudesu_url, navigasi episode, dan gambar
-                    if (key === 'otakudesu_url' || key === 'previous_episode' || key === 'next_episode' || key === 'anime' || key === 'poster' || key === 'thumb') return;
-                    var val = node[key];
-                    var keyLabel = /^(mp4|mkv|360p|480p|720p|1080p|\d+p)$/i.test(key) ? key.toUpperCase() : '';
-                    var nextCtx = [contextLabel, keyLabel].filter(Boolean).join(' ');
-                    if (typeof val === 'string' && val.indexOf('http') === 0) {
-                        addOption([nextCtx, key].filter(Boolean).join(' - '), val);
-                    } else if (typeof val === 'object' && val !== null) {
-                        scanNode(val, nextCtx);
-                    }
-                });
-            }
-        }
-
-        scanNode(data, '');
         return options;
     }
 
-    function setPlayerUrl(url, iframeWrap, iframeEl, noticeEl) {
-        iframeEl.removeAttribute('sandbox');
-        iframeEl.src = url;
+    function resolveServerUrl(option) {
+        if (option.url) return Promise.resolve(option.url);
+        if (!option.serverId) return Promise.reject(new Error('Server tidak punya ID.'));
+
+        return request('server', { serverId: option.serverId }).then(function (response) {
+            var data = unwrap(response, cfg().dataPath) || response || {};
+            var url = data.url || data.stream_url || data.link || '';
+            if (!url) throw new Error('URL server tidak ditemukan.');
+            option.url = url;
+            return url;
+        });
+    }
+
+    function showPlayerFallback(option, reason, iframeWrap, iframeEl, noticeEl) {
+        var fallback = document.getElementById('playerFallback');
+        var titleEl = document.getElementById('playerFallbackTitle');
+        var textEl = document.getElementById('playerFallbackText');
+        var linkEl = document.getElementById('playerFallbackLink');
+
+        var message = reason || ('Penyedia ' + (option.server || 'stream') + ' membatasi pemutaran di dalam situs lain. Silakan buka di tab baru atau pilih server lain di bawah.');
+
+        if (fallback) fallback.style.display = 'flex';
+        if (titleEl) {
+            titleEl.textContent = option.main
+                ? 'Stream utama tidak bisa diputar di situs'
+                : 'Server ini tidak bisa diputar di situs';
+        }
+        if (textEl) textEl.textContent = message;
+        if (linkEl) {
+            if (option.url) {
+                linkEl.href = option.url;
+                linkEl.style.display = 'inline-block';
+            } else {
+                linkEl.style.display = 'none';
+            }
+        }
+
+        iframeEl.style.display = 'none';
+        iframeEl.removeAttribute('src');
         iframeWrap.style.display = 'block';
 
         if (noticeEl) {
-            noticeEl.innerHTML = 'Pilih resolusi/server lain di bawah jika player memblokir embed atau kualitas kurang HD. ' +
-                '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-left:8px;padding:5px 12px;background:#e53637;color:#fff;border-radius:4px;font-weight:700;text-decoration:none;">' +
+            noticeEl.innerHTML = esc(message) + (option.url
+                ? ' <a href="' + esc(option.url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-left:8px;padding:5px 12px;background:#e53637;color:#fff;border-radius:4px;font-weight:700;text-decoration:none;"><i class="fa fa-external-link"></i> Buka di Tab Baru</a>'
+                : '');
+        }
+    }
+
+    function hidePlayerFallback(iframeWrap, iframeEl) {
+        var fallback = document.getElementById('playerFallback');
+        if (fallback) fallback.style.display = 'none';
+        iframeEl.style.display = 'block';
+    }
+
+    function setPlayerUrl(option, iframeWrap, iframeEl, noticeEl) {
+        if (!option || !option.url) return;
+
+        if (isBlockedOption(option)) {
+            showPlayerFallback(option, '', iframeWrap, iframeEl, noticeEl);
+            return;
+        }
+
+        hidePlayerFallback(iframeWrap, iframeEl);
+        iframeEl.removeAttribute('sandbox');
+        iframeEl.src = option.url;
+        iframeWrap.style.display = 'block';
+
+        if (noticeEl) {
+            noticeEl.innerHTML = 'Sedang memutar: <strong>' + esc(option.label) + '</strong>. Kalau player tidak muncul, coba server lain atau ' +
+                '<a href="' + esc(option.url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-left:8px;padding:5px 12px;background:#e53637;color:#fff;border-radius:4px;font-weight:700;text-decoration:none;">' +
                 '<i class="fa fa-external-link"></i> Buka di Tab Baru</a>';
         }
     }
 
+    function playOption(option, iframeWrap, iframeEl, noticeEl) {
+        if (!option) return;
+        if (noticeEl) noticeEl.textContent = 'Memuat server ' + option.label + '...';
+
+        resolveServerUrl(option).then(function (url) {
+            option.url = url;
+            setPlayerUrl(option, iframeWrap, iframeEl, noticeEl);
+        }).catch(function (error) {
+            if (noticeEl) noticeEl.textContent = 'Gagal memuat ' + option.label + ': ' + error.message;
+        });
+    }
+
+    function renderServerList(options, activeIndex, iframeWrap, iframeEl, noticeEl) {
+        var serverWrap = document.getElementById('serverList');
+        if (!serverWrap) return;
+
+        serverWrap.style.display = 'block';
+        var html = '<div class="section-title"><h5>Pilih Server / Resolusi</h5></div>';
+
+        options.forEach(function (option, index) {
+            var blocked = isBlockedOption(option);
+            html += '<a href="#" class="srv-btn' + (index === activeIndex ? ' active' : '') + '" data-index="' + index + '"' +
+                (blocked ? ' title="Tidak bisa diputar di dalam situs"' : '') + '>' +
+                esc(option.label) + (blocked ? ' <span style="font-size:11px;opacity:.7;">(tab baru)</span>' : '') +
+                '</a>';
+        });
+
+        serverWrap.innerHTML = html;
+
+        serverWrap.querySelectorAll('.srv-btn').forEach(function (btn) {
+            btn.addEventListener('click', function (event) {
+                event.preventDefault();
+                var index = parseInt(btn.getAttribute('data-index'), 10);
+                serverWrap.querySelectorAll('.srv-btn').forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                playOption(options[index], iframeWrap, iframeEl, noticeEl);
+            });
+        });
+    }
+
     function loadEpisodeVideo(episodeSlug, noticeEl, serverWrap, iframeWrap, iframeEl) {
-        if (noticeEl) noticeEl.textContent = 'Memuat video & daftar resolusi Otakudesu...';
+        if (noticeEl) noticeEl.textContent = 'Memuat video & daftar server...';
         request('episode', { episodeId: episodeSlug }).then(function (res) {
             var data = unwrap(res, cfg().dataPath) || {};
             var title = data.episode || data.title || episodeSlug;
             setText('.breadcrumb__links span', title);
 
-            var options = collectOtakudesuServers(data);
+            var options = buildServerOptions(data);
 
-            if (options.length) {
-                var bestIdx = 0;
-                for (var i = 0; i < options.length; i++) {
-                    var lbl = options[i].label.toLowerCase();
-                    var u = options[i].url.toLowerCase();
-                    if ((lbl.indexOf('720') !== -1 || lbl.indexOf('blogger') !== -1 || lbl.indexOf('pdrain') !== -1) && u.indexOf('desustream') === -1) {
-                        bestIdx = i;
-                        break;
-                    }
-                }
-
-                setPlayerUrl(options[bestIdx].url, iframeWrap, iframeEl, noticeEl);
-
-                if (serverWrap) {
-                    serverWrap.style.display = 'block';
-                    var html = '<div class="section-title"><h5>Pilih Resolusi / Server</h5></div>';
-                    options.forEach(function (opt, idx) {
-                        html += '<a href="#" class="srv-btn' + (idx === bestIdx ? ' active' : '') + '" data-url="' + esc(opt.url) + '">' + esc(opt.label) + '</a>';
-                    });
-                    serverWrap.innerHTML = html;
-
-                    serverWrap.querySelectorAll('.srv-btn').forEach(function (btn) {
-                        btn.addEventListener('click', function (e) {
-                            e.preventDefault();
-                            serverWrap.querySelectorAll('.srv-btn').forEach(function (b) { b.classList.remove('active'); });
-                            btn.classList.add('active');
-                            setPlayerUrl(btn.getAttribute('data-url'), iframeWrap, iframeEl, noticeEl);
-                        });
-                    });
-                }
-            } else if (noticeEl) {
-                noticeEl.textContent = 'Link streaming & pilihan resolusi tidak ditemukan untuk episode ini.';
+            if (!options.length) {
+                if (noticeEl) noticeEl.textContent = 'Link streaming & pilihan server tidak ditemukan untuk episode ini.';
+                return;
             }
+
+            // Pilih server yang bisa di-embed dan kualitasnya paling tinggi.
+            var bestIdx = 0;
+            options.forEach(function (option, index) {
+                if (optionScore(option) > optionScore(options[bestIdx])) bestIdx = index;
+            });
+
+            renderServerList(options, bestIdx, iframeWrap, iframeEl, noticeEl);
+            playOption(options[bestIdx], iframeWrap, iframeEl, noticeEl);
         }).catch(function (err) {
             if (noticeEl) noticeEl.textContent = 'Gagal memuat video: ' + err.message;
         });

@@ -1,11 +1,4 @@
-/******************************************************************
-  Theme Name: Anime
-  Description: Anime video tamplate
-  Author: Colorib
-  Author URI: https://colorib.com/
-  Version: 1.0
-  Created: Colorib
-******************************************************************/
+/* Anime site styles */
 
 /*------------------------------------------------------------------
 [Table of contents]
@@ -2538,3 +2531,608 @@ a:hover { color: #e53637; }
 .footer__nav a { color: #ffffff; }
 .footer__nav a:hover { color: #e53637; }
 .api-status { color: #ffffff; }
+
+/* ===== Mobile friendly overrides (ditaruh paling akhir supaya menang) ===== */
+html,
+body {
+	max-width: 100%;
+	overflow-x: hidden;
+}
+
+img {
+	max-width: 100%;
+}
+
+/* Tablet ke bawah */
+@media only screen and (max-width: 991px) {
+	.spad {
+		padding-top: 60px;
+		padding-bottom: 60px;
+	}
+
+	.product {
+		padding-top: 55px;
+		padding-bottom: 35px;
+	}
+
+	.product-page {
+		padding-top: 40px;
+	}
+
+	.anime-details {
+		padding-top: 35px;
+	}
+
+	.header,
+	.header .container {
+		position: relative;
+	}
+
+	.header__logo {
+		padding: 15px 0 10px;
+	}
+
+	.brand-text {
+		font-size: 23px;
+	}
+
+	.header__right {
+		position: absolute;
+		right: 60px;
+		top: 12px;
+		padding: 0;
+		z-index: 10;
+	}
+
+	.header__right a {
+		margin-right: 0;
+		font-size: 20px;
+	}
+
+	.header__menu {
+		display: none;
+	}
+
+	.slicknav_menu {
+		display: block;
+		background: transparent;
+		padding: 0;
+	}
+
+	.slicknav_btn {
+		right: 15px;
+		top: 12px;
+		background: #e53637 !important;
+		border-radius: 4px !important;
+		margin: 0 !important;
+	}
+
+	.slicknav_nav {
+		position: absolute;
+		left: 0;
+		top: 58px;
+		width: 100%;
+		background: #111111 !important;
+		padding: 10px 15px;
+		z-index: 20;
+		box-shadow: 0 12px 25px rgba(0, 0, 0, 0.4);
+	}
+
+	.slicknav_nav ul {
+		margin: 0;
+	}
+
+	.slicknav_nav a,
+	.slicknav_nav .slicknav_row {
+		color: #ffffff !important;
+		padding: 9px 6px !important;
+		margin: 0 !important;
+		font-weight: 600;
+	}
+
+	.slicknav_nav a:hover,
+	.slicknav_nav .slicknav_row:hover {
+		background: #e53637 !important;
+		border-radius: 4px !important;
+		color: #ffffff !important;
+	}
+
+	.slicknav_nav .slicknav_arrow {
+		color: #ffffff !important;
+	}
+
+	.hero__slider.owl-carousel .owl-nav {
+		display: none;
+	}
+
+	.hero__items {
+		padding: 160px 30px 40px;
+		min-height: 380px;
+	}
+
+	.hero__text h2 {
+		font-size: 34px;
+		line-height: 42px;
+		margin-top: 25px;
+	}
+
+	.hero__text p {
+		font-size: 15px;
+		line-height: 25px;
+		margin-bottom: 26px;
+	}
+
+	.hero__text a span {
+		font-size: 12px;
+		padding: 12px 16px;
+	}
+
+	.hero__slider.owl-carousel .owl-dots {
+		bottom: 12px;
+	}
+
+	.section-title {
+		margin-bottom: 20px;
+	}
+
+	.trending__product > .row:first-child > [class*="col-"],
+	.product__page__title .row > [class*="col-"] {
+		flex: 0 0 100%;
+		max-width: 100%;
+	}
+
+	.btn__all {
+		text-align: left;
+		margin-top: -8px;
+		margin-bottom: 22px;
+	}
+
+	#trendingGrid > [class*="col-"],
+	#popularGrid > [class*="col-"],
+	#recentGrid > [class*="col-"],
+	#liveGrid > [class*="col-"],
+	#recentlyUpdated > [class*="col-"],
+	#apiList > [class*="col-"] {
+		flex: 0 0 33.3333%;
+		max-width: 33.3333%;
+	}
+
+	.product__item {
+		margin-bottom: 22px;
+	}
+
+	.product__item__pic {
+		height: auto;
+		aspect-ratio: 2 / 3;
+	}
+
+	.product__item__text {
+		padding-top: 12px;
+	}
+
+	.product__item__text h5 {
+		font-size: 16px;
+		line-height: 23px;
+		overflow-wrap: anywhere;
+	}
+
+	.product__item__text .api-card-desc {
+		-webkit-line-clamp: 2;
+		font-size: 12px;
+	}
+
+	.product__sidebar {
+		padding-top: 20px;
+	}
+
+	.product__sidebar__view {
+		margin-bottom: 45px;
+	}
+
+	.product__sidebar__view .filter__controls {
+		position: relative;
+		right: auto;
+		top: auto;
+		text-align: left;
+		margin: -10px 0 12px;
+	}
+
+	.product__sidebar__view__item {
+		height: 170px;
+	}
+
+	.product__sidebar__view__item h5 {
+		padding: 0 15px;
+		bottom: 18px;
+	}
+
+	.product__sidebar__view__item h5 a,
+	.product__sidebar__view__item h5 span {
+		font-size: 14px;
+		line-height: 20px;
+		overflow-wrap: anywhere;
+	}
+
+	.product__page__filter {
+		text-align: left;
+		margin-bottom: 20px;
+	}
+
+	.product__page__filter p {
+		margin-bottom: 0;
+	}
+
+	.product__page__filter select,
+	.product__page__filter .nice-select {
+		float: none;
+		max-width: 100%;
+		height: 42px;
+		line-height: 40px;
+		font-size: 14px;
+	}
+
+	.product__pagination {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 6px;
+		padding-top: 10px;
+	}
+
+	.product__pagination a {
+		width: 44px;
+		height: 44px;
+		line-height: 42px;
+		font-size: 14px;
+		margin: 0;
+	}
+
+	.breadcrumb-option {
+		padding-top: 22px;
+	}
+
+	.breadcrumb__links {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
+	.breadcrumb__links a,
+	.breadcrumb__links span {
+		font-size: 13px;
+		margin-right: 20px;
+		overflow-wrap: anywhere;
+	}
+
+	.anime__details__content .row > [class*="col-"],
+	.anime__details__widget .row > [class*="col-"] {
+		flex: 0 0 100%;
+		max-width: 100%;
+	}
+
+	.anime__details__pic {
+		height: auto;
+		aspect-ratio: 2 / 3;
+		width: 100%;
+		max-width: 280px;
+		margin: 0 auto 30px;
+	}
+
+	.anime__details__title h3 {
+		font-size: 28px;
+		line-height: 36px;
+		overflow-wrap: anywhere;
+	}
+
+	.anime__details__text p {
+		font-size: 16px;
+		line-height: 27px;
+	}
+
+	.anime__details__widget ul li {
+		font-size: 14px;
+		line-height: 28px;
+	}
+
+	.anime__details__widget ul li span {
+		width: 110px;
+	}
+
+	.anime__details__widget ul li b {
+		overflow-wrap: anywhere;
+	}
+
+	.anime__details__episodes a {
+		font-size: 13px;
+		padding: 9px 13px;
+		margin-right: 8px;
+		margin-bottom: 10px;
+	}
+
+	.anime__video__player {
+		margin-bottom: 40px;
+	}
+
+	#videoIframe {
+		width: 100% !important;
+		height: 100% !important;
+	}
+
+	.player-fallback h4 {
+		font-size: 19px;
+	}
+
+	.player-fallback p {
+		font-size: 13px;
+		line-height: 21px;
+	}
+
+	.player-fallback a {
+		font-size: 13px;
+		padding: 10px 16px;
+	}
+
+	.api-status {
+		font-size: 13px;
+		line-height: 22px;
+	}
+
+	.api-status a {
+		display: inline-block;
+		margin-top: 6px;
+	}
+
+	.search-model-form {
+		padding: 0 20px;
+	}
+
+	.search-model-form input {
+		width: 100%;
+		font-size: 26px;
+	}
+
+	.search-close-switch {
+		right: 18px;
+		top: 18px;
+	}
+
+	.footer {
+		padding-top: 45px;
+		padding-bottom: 25px;
+	}
+
+	.footer .container .row > div {
+		text-align: center;
+		margin-bottom: 20px;
+	}
+
+	.footer__nav ul li {
+		margin-right: 18px;
+	}
+
+	.footer p {
+		text-align: center;
+		font-size: 13px;
+		margin-bottom: 0;
+	}
+
+	.page-up a {
+		height: 44px;
+		width: 44px;
+		line-height: 44px;
+		font-size: 30px;
+	}
+}
+
+/* HP */
+@media only screen and (max-width: 767px) {
+	.home-help {
+		padding-top: 18px;
+	}
+
+	.home-search button {
+		font-size: 14px;
+		padding: 12px 18px;
+	}
+
+	.hero__items {
+		padding: 125px 18px 34px;
+		min-height: 330px;
+	}
+
+	.hero__text h2 {
+		font-size: 27px;
+		line-height: 34px;
+		margin-top: 18px;
+	}
+
+	.hero__text p {
+		font-size: 14px;
+		line-height: 22px;
+		margin-bottom: 20px;
+	}
+
+	#trendingGrid > [class*="col-"],
+	#popularGrid > [class*="col-"],
+	#recentGrid > [class*="col-"],
+	#liveGrid > [class*="col-"],
+	#recentlyUpdated > [class*="col-"],
+	#apiList > [class*="col-"] {
+		flex: 0 0 50%;
+		max-width: 50%;
+	}
+
+	.product__item {
+		margin-bottom: 18px;
+	}
+
+	.product__item__pic {
+		border-radius: 8px;
+	}
+
+	.product__item__pic .ep,
+	.product__item__pic .comment,
+	.product__item__pic .view {
+		font-size: 11px;
+		padding: 2px 8px;
+	}
+
+	.product__item__text h5 {
+		font-size: 14px;
+		line-height: 20px;
+	}
+
+	.product__item__text ul li {
+		font-size: 9px;
+		padding: 1px 8px;
+	}
+
+	.product__sidebar__view__item {
+		height: 150px;
+	}
+
+	.anime__details__pic {
+		max-width: 240px;
+	}
+
+	.anime__details__title h3 {
+		font-size: 24px;
+		line-height: 32px;
+	}
+
+	.anime__details__text p {
+		font-size: 15px;
+		line-height: 25px;
+	}
+
+	.anime__details__widget ul li span {
+		width: 95px;
+	}
+
+	.anime__details__btn {
+		display: block;
+	}
+
+	.anime__details__btn .watch-btn,
+	.anime__details__btn a.watch-btn {
+		display: block;
+		width: 100%;
+	}
+
+	.anime__details__btn .watch-btn span {
+		display: block;
+		width: 100%;
+		text-align: center;
+		border-radius: 4px;
+		margin-right: 0;
+	}
+
+	.anime__details__btn .watch-btn i {
+		display: none;
+	}
+
+	.anime__details__episodes a {
+		padding: 8px 11px;
+		font-size: 12px;
+	}
+
+	.player-fallback {
+		padding: 16px !important;
+	}
+
+	.player-fallback > div {
+		width: 100%;
+	}
+
+	.player-fallback i {
+		font-size: 30px;
+		margin-bottom: 10px;
+	}
+
+	.player-fallback h4 {
+		font-size: 17px;
+	}
+
+	.player-fallback p {
+		font-size: 12px;
+		line-height: 19px;
+		margin-bottom: 14px;
+	}
+
+	.search-model-form input {
+		font-size: 21px;
+	}
+}
+
+/* HP kecil */
+@media only screen and (max-width: 479px) {
+	.brand-text {
+		font-size: 21px;
+	}
+
+	.home-chips a {
+		font-size: 11px;
+		padding: 7px 10px;
+	}
+
+	.hero__items {
+		padding: 105px 14px 30px;
+		min-height: 300px;
+	}
+
+	.hero__text h2 {
+		font-size: 23px;
+		line-height: 30px;
+	}
+
+	.hero__text p {
+		font-size: 13px;
+		line-height: 21px;
+		margin-bottom: 17px;
+	}
+
+	.product__item__text h5 {
+		font-size: 13px;
+		line-height: 19px;
+	}
+
+	.product__item__text .api-card-desc {
+		font-size: 11px;
+	}
+
+	.anime__details__pic {
+		max-width: 210px;
+	}
+
+	.anime__details__title h3 {
+		font-size: 21px;
+		line-height: 29px;
+	}
+
+	.anime__details__widget ul li {
+		font-size: 13px;
+	}
+
+	.anime__details__widget ul li span {
+		width: 82px;
+	}
+
+	.anime__details__episodes a {
+		font-size: 11px;
+		padding: 7px 9px;
+		margin-right: 6px;
+	}
+
+	.breadcrumb__links a,
+	.breadcrumb__links span {
+		font-size: 12px;
+		margin-right: 16px;
+	}
+
+	.footer__nav ul li {
+		margin-right: 12px;
+	}
+
+	.footer__nav ul li a {
+		font-size: 13px;
+	}
+}

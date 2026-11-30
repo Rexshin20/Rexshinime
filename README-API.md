@@ -7,7 +7,6 @@ Semua pengaturan API ada di **`js/config.js`**. File lain tidak perlu diubah.
 ```
 js/config.js      <- tempat kamu isi API (base URL, key, endpoint, nama field)
 js/api.js         <- helper fetch + render (jangan diedit)
-js/demo-data.js   <- data contoh, dipakai saat demo: true
 index.html        <- baris anime di halaman depan
 categories.html   <- halaman katalog
 anime-details.html<- halaman detail
@@ -15,11 +14,9 @@ anime-details.html<- halaman detail
 
 ## 2. Saat pertama kali buka
 
-`config.js` masih memakai `demo: true`, jadi web menampilkan **data contoh**.
-Setelah API kamu siap, ubah:
+Web langsung mengambil data dari API. Atur alamat API kamu di `config.js`:
 
 ```js
-demo: false,
 baseUrl: 'https://api.domain-kamu.com',
 basePath: '',   // misal '/anime/provider-kamu' kalau semua endpoint pakai prefix
 ```
@@ -77,7 +74,6 @@ Bisa juga pakai path bersarang, misal `id: 'info.animeId'`.
 sections: [
     {
         container: '#trendingGrid',      // kotak di HTML
-        demoKey: 'trending',             // data contoh
         endpoint: 'home',                // endpoint API
         dataPath: 'data.trending',       // lokasi array di JSON
         limit: 6
@@ -185,7 +181,7 @@ AnimeAPI.loadList('#apiList', {
 
 ## 9. Catatan
 
-- Halaman yang sudah tersambung ke API: **home**, **katalog**, **detail**.
-- Player video di `anime-watching.html` masih memakai file MP4/YouTube lokal
-  yang diatur di `js/main.js` (`EPISODES`).
+- Halaman yang sudah tersambung ke API: **home**, **katalog**, **detail**, dan **nonton**.
+- Player video di `anime-watching.html` memakai iframe dari URL stream yang
+  dikembalikan API.
 - Gunakan API/konten yang kamu punya haknya. Jangan pakai sumber bajakan.

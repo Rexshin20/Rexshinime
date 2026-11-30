@@ -10,6 +10,7 @@ http.createServer(function (req, res) {
   fs.readFile(f, function (e, d) {
     if (e) { res.writeHead(404); res.end("not found"); return; }
     res.setHeader("Content-Type", types[path.extname(f)] || "application/octet-stream");
+    res.setHeader("Cache-Control", "no-store");
     res.end(d);
   });
 }).listen(8000, function () { console.log("ready"); });

@@ -89,6 +89,14 @@
                     <!-- Player Iframe untuk Embed Video dari API Samehadaku (Pop-up Diblokir) -->
                     <div class="anime__video__player" id="iframePlayerWrap" style="display: none; background: #000; position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; margin-bottom: 20px;">
                         <iframe id="videoIframe" src="" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen></iframe>
+                        <div id="playerFallback" class="player-fallback" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #0b0b0b; color: #fff; z-index: 2; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box;">
+                            <div>
+                                <i class="fa fa-exclamation-triangle" style="display: block; font-size: 38px; color: #e53637; margin-bottom: 14px;"></i>
+                                <h4 id="playerFallbackTitle" style="color: #fff; font-weight: 700; margin-bottom: 10px;">Stream tidak bisa diputar di situs</h4>
+                                <p id="playerFallbackText" style="color: #bbb; max-width: 560px; margin: 0 auto 18px;"></p>
+                                <a id="playerFallbackLink" href="#" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 10px 20px; background: #e53637; color: #fff; border-radius: 4px; font-weight: 700; text-decoration: none;">Buka di Tab Baru <i class="fa fa-external-link"></i></a>
+                            </div>
+                        </div>
                     </div>
                     <p class="api-status" id="watchNotice">Memuat daftar episode & server video...</p>
 
@@ -104,80 +112,6 @@
                         <div class="section-title">
                             <h5>List Episode</h5>
                         </div>
-                    </div>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-lg-8">
-                    <div class="anime__details__review">
-                        <div class="section-title">
-                            <h5>Reviews</h5>
-                        </div>
-                        <div class="anime__review__item">
-                            <div class="anime__review__item__pic">
-                                <img src="img/anime/review-1.jpg" alt="">
-                            </div>
-                            <div class="anime__review__item__text">
-                                <h6>Chris Curry - <span>1 Hour ago</span></h6>
-                                <p>whachikan Just noticed that someone categorized this as belonging to the genre
-                                "demons" LOL</p>
-                            </div>
-                        </div>
-                        <div class="anime__review__item">
-                            <div class="anime__review__item__pic">
-                                <img src="img/anime/review-2.jpg" alt="">
-                            </div>
-                            <div class="anime__review__item__text">
-                                <h6>Lewis Mann - <span>5 Hour ago</span></h6>
-                                <p>Finally it came out ages ago</p>
-                            </div>
-                        </div>
-                        <div class="anime__review__item">
-                            <div class="anime__review__item__pic">
-                                <img src="img/anime/review-3.jpg" alt="">
-                            </div>
-                            <div class="anime__review__item__text">
-                                <h6>Louis Tyler - <span>20 Hour ago</span></h6>
-                                <p>Where is the episode 15 ? Slow update! Tch</p>
-                            </div>
-                        </div>
-                        <div class="anime__review__item">
-                            <div class="anime__review__item__pic">
-                                <img src="img/anime/review-4.jpg" alt="">
-                            </div>
-                            <div class="anime__review__item__text">
-                                <h6>Chris Curry - <span>1 Hour ago</span></h6>
-                                <p>whachikan Just noticed that someone categorized this as belonging to the genre
-                                "demons" LOL</p>
-                            </div>
-                        </div>
-                        <div class="anime__review__item">
-                            <div class="anime__review__item__pic">
-                                <img src="img/anime/review-5.jpg" alt="">
-                            </div>
-                            <div class="anime__review__item__text">
-                                <h6>Lewis Mann - <span>5 Hour ago</span></h6>
-                                <p>Finally it came out ages ago</p>
-                            </div>
-                        </div>
-                        <div class="anime__review__item">
-                            <div class="anime__review__item__pic">
-                                <img src="img/anime/review-6.jpg" alt="">
-                            </div>
-                            <div class="anime__review__item__text">
-                                <h6>Louis Tyler - <span>20 Hour ago</span></h6>
-                                <p>Where is the episode 15 ? Slow update! Tch</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="anime__details__form">
-                        <div class="section-title">
-                            <h5>Your Comment</h5>
-                        </div>
-                        <form action="#">
-                            <textarea placeholder="Your Comment"></textarea>
-                            <button type="submit"><i class="fa fa-location-arrow"></i> Review</button>
-                        </form>
                     </div>
                 </div>
             </div>
@@ -207,7 +141,7 @@
                     </div>
                 </div>
                 <div class="col-lg-3">
-                    <p>Copyright &copy;<script>document.write(new Date().getFullYear());</script> All rights reserved | This template is made with <i class="fa fa-heart" aria-hidden="true"></i> by <a href="https://colorlib.com" target="_blank">Colorlib</a></p>
+                    <p>Copyright &copy;<script>document.write(new Date().getFullYear());</script> All rights reserved.</p>
                 </div>
             </div>
         </div>

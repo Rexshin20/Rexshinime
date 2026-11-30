@@ -4,9 +4,6 @@
 
 window.ANIME_API = {
 
-    /* false = langsung ambil data live dari API Otakudesu */
-    demo: false,
-
     /* Base URL API (tanpa / di akhir) */
     baseUrl: 'https://www.sankavollerei.web.id',
 
@@ -35,7 +32,8 @@ window.ANIME_API = {
         search:      '/search/:q',
         detail:      '/anime/:id',
         episode:     '/episode/:episodeId',
-        video:       '/episode/:episodeId'
+        video:       '/episode/:episodeId',
+        server:      '/server/:serverId'
     },
 
     /* Pembungkus utama response API */
@@ -57,9 +55,9 @@ window.ANIME_API = {
 
     /* Bagian di halaman depan (index.html) disesuaikan dengan JSON /anime/home */
     sections: [
-        { container: '#trendingGrid', demoKey: 'trending', endpoint: 'home', dataPath: 'data.ongoing.animeList',  limit: 6 },
-        { container: '#popularGrid',  demoKey: 'popular',  endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 },
-        { container: '#recentGrid',   demoKey: 'recent',   endpoint: 'home', dataPath: 'data.ongoing.animeList',  limit: 6 },
-        { container: '#liveGrid',     demoKey: 'live',     endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 }
+        { container: '#trendingGrid', endpoint: 'home', dataPath: 'data.ongoing.animeList',  limit: 6 },
+        { container: '#popularGrid',  endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 },
+        { container: '#recentGrid',   endpoint: 'home', dataPath: 'data.ongoing.animeList',  limit: 6 },
+        { container: '#liveGrid',     endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 }
     ]
 };
