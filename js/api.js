@@ -179,12 +179,25 @@
             headers['Authorization'] = 'Bearer ' + c.apiKey;
         }
 
-        var promise = fetch(url, { headers: headers }).then(function (response) {
-            if (!response.ok) {
-                throw new Error('HTTP ' + response.status + ' (' + url + ')');
-            }
-            return response.json();
-        }).catch(function (error) {
+        var attempts = 0;
+        var promise;
+
+        function performRequest() {
+            attempts++;
+            return fetch(url, { headers: headers }).then(function (response) {
+                if (!response.ok) {
+                    if ((response.status === 500 || response.status === 429) && attempts < 3) {
+                        return new Promise(function (resolve) {
+                            setTimeout(resolve, attempts * 800);
+                        }).then(performRequest);
+                    }
+                    throw new Error('HTTP ' + response.status + ' (' + url + ')');
+                }
+                return response.json();
+            });
+        }
+
+        promise = performRequest().catch(function (error) {
             delete cache[url];
             throw error;
         });
@@ -1465,8 +1478,11 @@
             return;
         }
 
-        request('ongoing', null, { page: page }).then(function (response) {
+        request('ongoing', null, { page: page }).catch(function () {
+            return request('home');
+        }).then(function (response) {
             var merged = pickArraySmart(response, 'data.animeList');
+            if (!merged.length) merged = pickArraySmart(response, 'data.ongoing.animeList');
             var seen = {};
             var rows = merged.filter(function (item) {
                 var id = String(item && (item.animeId || item.slug || item.id) || '');

@@ -2556,21 +2556,18 @@ html, body { background: #0a0a0a !important; }
 h1, h2, h3, h4, h5, h6 { color: #ffffff !important; }
 a { color: #ffffff; }
 a:hover { color: #e53637; }
-.brand-link { text-decoration: none, display: inline-block; }
-.brand-text { color: #ffffff, font-family: "Oswald", sans-serif, font-size: 26px, font-weight: 700, letter-spacing: .5px; }
+.brand-link { text-decoration: none; display: inline-block; }
+.brand-text { color: #ffffff; font-family: "Oswald", sans-serif; font-size: 26px; font-weight: 700; letter-spacing: .5px; }
 .brand-text span { color: #e53637; }
-.home-chips a { color: #ffffff, border: 1px solid #e53637; }
-.home-chips a:hover { background: #e53637, color: #ffffff; }
-.home-search button, .primary-btn, .site-btn, .follow-btn, .watch-btn { background: #e53637, color: #ffffff, border-color: #e53637; }
-.label, .ep, .view, .product__pagination a.current-page { background: #e53637, color: #ffffff; }
+.home-chips a { color: #ffffff; border: 1px solid #e53637; }
+.home-chips a:hover { background: #e53637; color: #ffffff; }
+.home-search button, .primary-btn, .site-btn, .follow-btn, .watch-btn { background: #e53637; color: #ffffff; border-color: #e53637; }
+.label, .ep, .view, .product__pagination a.current-page { background: #e53637; color: #ffffff; }
 .breadcrumb__links a, .breadcrumb__links span { color: #ffffff; }
 .product__item__text h5 a { color: #ffffff; }
 .product__item__text h5 a:hover { color: #e53637; }
 .hero__text h2, .hero__text p { color: #ffffff; }
 .section-title h4, .section-title h5 { color: #ffffff !important; }
-.footer__nav a { color: #ffffff; }
-.footer__nav a:hover { color: #e53637; }
-.api-status { color: #ffffff; }
 
 /* ===== Mobile friendly overrides (ditaruh paling akhir supaya menang) ===== */
 html,
@@ -3059,6 +3056,7 @@ img {
 	}
 
 	.anime__details__btn .watch-btn span {
+
 		display: block;
 		width: 100%;
 		text-align: center;
