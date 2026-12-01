@@ -100,14 +100,16 @@ dataPath: 'data'
 
 ## 7. Jalankan
 
-Jangan buka HTML dengan double-click. Jalankan local server:
+Jangan buka HTML dengan double-click. Jalankan local server Node dari folder proyek:
 
-```powershell
-cd D:\anime-v1.0.0
-python -m http.server 8000
+```bash
+node _server.js
 ```
 
-Buka `http://localhost:8000/index.html`.
+Buka `http://localhost:8000/index.html`. Server lokal ini juga menyediakan proxy
+poster Donghua yang terbatas ke file gambar di `anichin.moe`, karena host tersebut
+menolak gambar jika dimuat langsung dari situs lain. `python -m http.server` tidak
+menyediakan route proxy tersebut.
 
 ## 8. Menambah bagian / endpoint baru
 

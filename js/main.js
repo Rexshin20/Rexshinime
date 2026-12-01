@@ -41,6 +41,7 @@
         var url = './categories.html?q=' + encodeURIComponent(q);
         var filter = $('#apiFilterSelect').length ? $('#apiFilterSelect').val() : '';
         if (filter && filter !== 'all') url += '&filter=' + encodeURIComponent(filter);
+        if (new URLSearchParams(window.location.search).get('source') === 'donghua') url += '&source=donghua';
         window.location.href = url;
     });
 
@@ -130,7 +131,30 @@
             var params = new URLSearchParams(window.location.search);
             var q = params.get('q');
             var filter = params.get('filter');
+            var catalogSource = params.get('source') === 'donghua' ? 'donghua' : 'anime';
             var catalogPage = 1;
+            var PAGE_SIZE = catalogSource === 'donghua' ? 20 : 25;
+
+            if ($('#catalogHeading').length) {
+                $('#catalogHeading').text(catalogSource === 'donghua' ? 'Daftar Donghua' : 'Daftar Anime');
+            }
+            if (catalogSource === 'donghua') {
+                $('.breadcrumb__links span').text('Daftar Donghua');
+                $('#apiFilterSelect option[value="all"]').text('Semua Donghua');
+                $('#apiFilterSelect option[value="ongoing"]').text('Ongoing Donghua');
+                $('#apiFilterSelect option[value="completed"]').text('Donghua Tamat');
+
+                var $filterMenu = $('#apiFilterSelect').next('.nice-select');
+                $filterMenu.find('.option[data-value="all"]').text('Semua Donghua');
+                $filterMenu.find('.option[data-value="ongoing"]').text('Ongoing Donghua');
+                $filterMenu.find('.option[data-value="completed"]').text('Donghua Tamat');
+                $filterMenu.find('.current').text($('#apiFilterSelect option:selected').text());
+
+                $('.home-chips a[href*="filter="]').each(function () {
+                    var filterValue = new URL(this.href).searchParams.get('filter') || 'all';
+                    this.href = './categories.html?source=donghua&filter=' + encodeURIComponent(filterValue);
+                });
+            }
 
             if (filter) {
                 var valid = $('#apiFilterSelect option').filter(function () {
@@ -140,7 +164,6 @@
             }
 
             var catalogEndpoint = $('#apiFilterSelect').val() || 'all';
-            var PAGE_SIZE = 25;
 
             function renderPagination(page, hasNext) {
                 var start = 1, end = 5;
@@ -168,15 +191,24 @@
             }
 
             function loadCatalog() {
-                var options = { endpoint: catalogEndpoint };
+                var options = { endpoint: catalogEndpoint, source: catalogSource };
                 var clientPaged = catalogEndpoint === 'all';
+
+                if (catalogSource === 'donghua') {
+                    options.dataPath = catalogEndpoint === 'completed' ? 'completed_donghua' :
+                        (catalogEndpoint === 'recent' ? 'latest_donghua' : 'ongoing_donghua');
+                }
 
                 if (q) {
                     options.endpoint = 'search';
                     options.query = { q: q };
-                } else if (clientPaged) {
+                    if (catalogSource === 'donghua') options.dataPath = '';
+                } else if (clientPaged && catalogSource !== 'donghua') {
                     // /unlimited mengembalikan semua anime sekaligus → potong di browser.
                     options.dataPath = 'data.list';
+                    options.offset = (catalogPage - 1) * PAGE_SIZE;
+                    options.limit = PAGE_SIZE;
+                } else if (catalogSource === 'donghua' && catalogEndpoint === 'all') {
                     options.offset = (catalogPage - 1) * PAGE_SIZE;
                     options.limit = PAGE_SIZE;
                 } else {

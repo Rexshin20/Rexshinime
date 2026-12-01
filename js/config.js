@@ -1,13 +1,13 @@
 /* ============================================================
-   KONFIGURASI API  —  OTAKUDESU (SANKA VOLLEREI)
-   ============================================================ */
+    KONFIGURASI API  —  ANIME + DONGHUA
+    ============================================================ */
 
 window.ANIME_API = {
 
     /* Base URL API (tanpa / di akhir) */
     baseUrl: 'https://www.sankavollerei.web.id',
 
-    /* Prefix path sesuai dokumentasi Otakudesu API */
+    /* Prefix path API */
     basePath: '/anime',
 
     /* API key / token (kosongkan jika tidak butuh) */
@@ -16,7 +16,7 @@ window.ANIME_API = {
     /* Header tambahan (opsional) */
     headers: {},
 
-    /* Endpoint API sesuai dokumentasi Otakudesu */
+    /* Endpoint anime yang sudah digunakan sebelumnya */
     endpoints: {
         home:        '/home',
         all:         '/unlimited',
@@ -33,13 +33,26 @@ window.ANIME_API = {
         detail:      '/anime/:id',
         episode:     '/episode/:episodeId',
         video:       '/episode/:episodeId',
-        server:      '/server/:serverId'
+        server:      '/server/:serverId',
+        donghuaHome:      '/donghua/home/:page',
+        donghuaAll:       '/donghua/ongoing/:page',
+        donghuaLatest:    '/donghua/latest/:page',
+        donghuaOngoing:   '/donghua/ongoing/:page',
+        donghuaCompleted: '/donghua/completed/:page',
+        donghuaSchedule:  '/donghua/schedule',
+        donghuaGenres:    '/donghua/genres',
+        donghuaByGenre:   '/donghua/genres/:genreId/:page',
+        donghuaSearch:    '/donghua/search/:q/:page',
+        donghuaDetail:    '/donghua/detail/:id',
+        donghuaEpisode:   '/donghua/episode/:episodeId',
+        donghuaLetter:    '/donghua/az-list/:slug/:page',
+        donghuaSeasons:   '/donghua/seasons/:year'
     },
 
     /* Pembungkus utama response API */
     dataPath: 'data',
 
-    /* Nama field disesuaikan dengan struktur JSON Otakudesu */
+    /* Nama field sesuai struktur response anime */
     fields: {
         id:          'animeId',
         title:       'title',
@@ -53,11 +66,44 @@ window.ANIME_API = {
         video:       'stream_url'
     },
 
-    /* Bagian di halaman depan (index.html) disesuaikan dengan JSON /anime/home */
+    donghua: {
+        dataPath: '',
+        endpoints: {
+            home: 'donghuaHome',
+            all: 'donghuaAll',
+            latest: 'donghuaLatest',
+            ongoing: 'donghuaOngoing',
+            completed: 'donghuaCompleted',
+            schedule: 'donghuaSchedule',
+            genres: 'donghuaGenres',
+            byGenre: 'donghuaByGenre',
+            search: 'donghuaSearch',
+            detail: 'donghuaDetail',
+            episode: 'donghuaEpisode',
+            letter: 'donghuaLetter',
+            seasons: 'donghuaSeasons'
+        },
+        fields: {
+            id: 'slug',
+            title: 'title',
+            poster: 'poster',
+            description: 'synopsis',
+            genres: 'genres',
+            status: 'status',
+            episodes: 'episodes_count',
+            rating: 'rating',
+            releaseDate: 'released',
+            video: 'streaming.main_url.url'
+        }
+    },
+
+    /* Bagian beranda: section anime lama tetap, Donghua ditambahkan di bawah */
     sections: [
-        { container: '#trendingGrid', endpoint: 'home', dataPath: 'data.ongoing.animeList',  limit: 6 },
+        { container: '#trendingGrid', endpoint: 'home', dataPath: 'data.ongoing.animeList', limit: 6 },
         { container: '#popularGrid',  endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 },
-        { container: '#recentGrid',   endpoint: 'home', dataPath: 'data.ongoing.animeList',  limit: 6 },
-        { container: '#liveGrid',     endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 }
+        { container: '#recentGrid',   endpoint: 'home', dataPath: 'data.ongoing.animeList', limit: 6 },
+        { container: '#liveGrid',     endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 },
+        { container: '#donghuaOngoingGrid', endpoint: 'ongoing', source: 'donghua', query: { page: 1 }, dataPath: 'ongoing_donghua', limit: 6 },
+        { container: '#donghuaLatestGrid', endpoint: 'latest', source: 'donghua', query: { page: 1 }, dataPath: 'latest_donghua', limit: 6 }
     ]
 };

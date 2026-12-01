@@ -10,6 +10,29 @@
         return window.ANIME_API || {};
     }
 
+    function fieldsFor(source) {
+        return source === 'donghua' ? ((cfg().donghua || {}).fields || {}) : (cfg().fields || {});
+    }
+
+    function endpointFor(source, endpoint) {
+        var sourceEndpoints = source === 'donghua' ? (cfg().donghua || {}).endpoints : null;
+        return (sourceEndpoints && sourceEndpoints[endpoint]) || endpoint;
+    }
+
+    function detailUrl(id, source) {
+        return './anime-details.html?id=' + encodeURIComponent(id) +
+            (source === 'donghua' ? '&source=donghua' : '');
+    }
+
+    function posterSrc(url, source) {
+        if (!url) return '';
+        if (source !== 'donghua') return posterHi(url);
+
+        var host = String(window.location && window.location.hostname || '');
+        var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0';
+        return isLocal ? '/_poster?url=' + encodeURIComponent(url) : url;
+    }
+
     function esc(value) {
         return String(value === undefined || value === null ? '' : value)
             .replace(/&/g, '&amp;')
@@ -461,23 +484,24 @@
     }
 
     function renderCard(item) {
-        var f = cfg().fields || {};
+        var source = arguments[1];
+        var f = fieldsFor(source);
         var id = readField(item, f.id) || item.slug || item.animeId || item.id || '';
         var title = readField(item, f.title) || 'Tanpa Judul';
         var poster = readField(item, f.poster) || item.thumb || item.poster || '';
         var status = readField(item, f.status) || item.release_day || item.last_release_date || 'Anime';
-        var genres = normalizeGenres(readField(item, f.genres)) || item.newest_release_date || 'Sub Indo';
-        var episodes = readField(item, f.episodes) || item.episode_count || item.total_episode || '';
+        var genres = normalizeGenres(readField(item, f.genres)) || item.sub || item.type || 'Sub Indo';
+        var episodes = readField(item, f.episodes) || item.episode_count || item.episodes_count || item.current_episode || item.total_episode || '';
         var rating = readField(item, f.rating) || item.score || '';
 
-        var detailUrl = './anime-details.html?id=' + encodeURIComponent(id);
+        var href = detailUrl(id, source);
         var placeholder = fallbackPoster(title);
-        var posterFull = poster ? posterHi(poster) : placeholder;
+        var posterFull = poster ? posterSrc(poster, source) : placeholder;
         var fallback = "this.onerror=null;this.src='" + esc(placeholder) + "'";
 
         var html = '<div class="col-lg-4 col-md-6 col-sm-6">';
         html += '<div class="product__item">';
-        html += '<a class="product__item__pic" href="' + detailUrl + '">';
+        html += '<a class="product__item__pic" href="' + href + '">';
         html += '<img src="' + esc(posterFull) + '" alt="' + esc(title) + '" loading="lazy"' +
             ' data-anime-id="' + esc(id) + '" data-hd-title="' + esc(title) + '"' +
             (fallback ? ' onerror="' + fallback + '"' : '') + '>';
@@ -486,23 +510,24 @@
         html += '</a>';
         html += '<div class="product__item__text">';
         html += '<ul><li>' + esc(status) + '</li><li>' + esc(genres) + '</li></ul>';
-        html += '<h5><a href="' + detailUrl + '">' + esc(title) + '</a></h5>';
+        html += '<h5><a href="' + href + '">' + esc(title) + '</a></h5>';
         html += '</div></div></div>';
 
         return html;
     }
 
     function renderSidebarCard(item) {
-        var f = cfg().fields || {};
+        var source = arguments[1];
+        var f = fieldsFor(source);
         var id = readField(item, f.id) || item.slug || item.animeId || item.id || '';
         var title = readField(item, f.title) || 'Tanpa Judul';
         var poster = readField(item, f.poster) || item.thumb || item.poster || '';
         var episodes = readField(item, f.episodes) || item.episode_count || item.total_episode || '';
         var rating = readField(item, f.rating) || item.score || '';
-        var detailUrl = './anime-details.html?id=' + encodeURIComponent(id);
-        var posterFull = poster ? posterHi(poster) : fallbackPoster(title);
+        var href = detailUrl(id, source);
+        var posterFull = poster ? posterSrc(poster, source) : fallbackPoster(title);
 
-        var html = '<a class="product__sidebar__view__item set-bg" href="' + detailUrl + '"' +
+        var html = '<a class="product__sidebar__view__item set-bg" href="' + href + '"' +
             ' data-hd-title="' + esc(title) + '"' +
             ' style="background-image:url(&quot;' + esc(posterFull) + '&quot;);display:block;"';
         html += '>';
@@ -527,8 +552,12 @@
 
     // ---------- Halaman depan ----------
     function sectionData(section) {
-        return request(section.endpoint || 'home').then(function (response) {
-            return pickArraySmart(response, section.dataPath || cfg().dataPath);
+        return request(endpointFor(section.source, section.endpoint || 'home'), section.params, section.query).then(function (response) {
+            var dataPath = section.dataPath;
+            if (dataPath === undefined || dataPath === null) {
+                dataPath = section.source === 'donghua' ? (cfg().donghua || {}).dataPath : cfg().dataPath;
+            }
+            return pickArraySmart(response, dataPath || '');
         });
     }
 
@@ -548,8 +577,8 @@
                 }
 
                 var render = pickRenderer(section.type);
-                box.innerHTML = rows.map(render).join('');
-                enrichHdPosters(box);
+                box.innerHTML = rows.map(function (item) { return render(item, section.source); }).join('');
+                if (section.source !== 'donghua') enrichHdPosters(box);
             }).catch(function (error) {
                 box.innerHTML = errorHtml(error);
             });
@@ -629,12 +658,38 @@
     function listData(options) {
         options = options || {};
 
-        return request(
-            options.endpoint || 'list',
-            options.params,
-            options.query
-        ).then(function (response) {
-            var rows = pickArraySmart(response, options.dataPath || cfg().dataPath);
+        if (options.source === 'donghua' && (options.endpoint === 'all' || options.endpoint === 'list')) {
+            var ongoingEndpoint = endpointFor('donghua', 'ongoing');
+            var completedEndpoint = endpointFor('donghua', 'completed');
+
+            return Promise.all([
+                request(ongoingEndpoint, null, { page: 1 }),
+                request(completedEndpoint, null, { page: 1 })
+            ]).then(function (responses) {
+                var ongoing = pickArraySmart(responses[0], 'ongoing_donghua');
+                var completed = pickArraySmart(responses[1], 'completed_donghua');
+                var seen = {};
+
+                return flattenRows(ongoing.concat(completed).filter(function (row) {
+                    var slug = String(row && (row.slug || row.id) || '');
+                    if (!slug || seen[slug]) return false;
+                    seen[slug] = true;
+                    return true;
+                }));
+            });
+        }
+
+        var endpoint = endpointFor(options.source, options.endpoint || 'list');
+        var query = options.query ? Object.assign({}, options.query) : {};
+        var endpointPath = (cfg().endpoints || {})[endpoint] || '';
+        if (options.source === 'donghua' && endpointPath.indexOf(':page') !== -1 && !query.page) query.page = 1;
+
+        return request(endpoint, options.params, query).then(function (response) {
+            var dataPath = options.dataPath;
+            if (dataPath === undefined || dataPath === null) {
+                dataPath = options.source === 'donghua' ? (cfg().donghua || {}).dataPath : cfg().dataPath;
+            }
+            var rows = pickArraySmart(response, dataPath || '');
             return flattenRows(rows);
         });
     }
@@ -806,9 +861,13 @@
             return word.length >= 2;
         });
 
-        return listData({ endpoint: 'all', dataPath: 'data.list' }).then(function (all) {
+        return listData({
+            endpoint: 'all',
+            source: options.source,
+            dataPath: options.source === 'donghua' ? 'ongoing_donghua' : 'data.list'
+        }).then(function (all) {
             var titleOf = function (row) {
-                return normalizeTitle(readField(row, (cfg().fields || {}).title) || row.title || '');
+                return normalizeTitle(readField(row, fieldsFor(options.source).title) || row.title || '');
             };
             var scoreOf = function (row) {
                 var title = titleOf(row);
@@ -830,9 +889,11 @@
                 return;
             }
 
-            target.innerHTML = results.map(render).join('');
-            enrichPosters(target);
-            enrichHdPosters(target);
+            target.innerHTML = results.map(function (item) { return render(item, options.source); }).join('');
+            if (options.source !== 'donghua') {
+                enrichPosters(target);
+                enrichHdPosters(target);
+            }
             if (typeof onDone === 'function') onDone(results, results.length);
         }).catch(function () {
             target.innerHTML = statusHtml('Pencarian sedang terganggu. Coba lagi sebentar.');
@@ -860,9 +921,9 @@
                 return;
             }
 
-            target.innerHTML = rows.map(render).join('');
-            if (options.endpoint === 'all') enrichPosters(target);
-            enrichHdPosters(target);
+            target.innerHTML = rows.map(function (item) { return render(item, options.source); }).join('');
+            if (options.endpoint === 'all' && options.source !== 'donghua') enrichPosters(target);
+            if (options.source !== 'donghua') enrichHdPosters(target);
             if (typeof onDone === 'function') onDone(rows, total);
         }).catch(function (error) {
             if (options.endpoint === 'search' && options.query && options.query.q) {
@@ -885,6 +946,7 @@
             renderRows(el, {
                 endpoint: el.getAttribute('data-api-endpoint'),
                 dataPath: el.getAttribute('data-api-path') || cfg().dataPath,
+                source: el.getAttribute('data-api-source') || 'anime',
                 limit: parseInt(el.getAttribute('data-api-limit'), 10) || 0,
                 type: el.getAttribute('data-api-type') || 'card'
             });
@@ -904,6 +966,7 @@
 
                 loadList(target, {
                     endpoint: form.getAttribute('data-api-endpoint') || 'list',
+                    source: form.getAttribute('data-api-source') || 'anime',
                     query: { q: input ? input.value : '' }
                 });
             });
@@ -922,20 +985,20 @@
         }
     }
 
-    function fillDetail(item, id) {
-        var f = cfg().fields || {};
+    function fillDetail(item, id, source) {
+        var f = fieldsFor(source);
         var title = readField(item, f.title) || item.japanese_title || 'Tanpa Judul';
         var poster = readField(item, f.poster) || item.thumb || item.poster;
         var description = readField(item, f.description) || item.sinopsis || '';
         var genres = normalizeGenres(readField(item, f.genres));
         var status = readField(item, f.status) || '';
-        var epList = item.episode_lists || item.episodeList || item.episodes || [];
-        var epCount = item.episode_count || (Array.isArray(epList) ? epList.length : '');
+        var epList = item.episode_lists || item.episodes_list || item.episodeList || item.episodes || [];
+        var epCount = item.episode_count || item.episodes_count || (Array.isArray(epList) ? epList.length : '');
         var rating = readField(item, f.rating) || item.score || '';
-        var releaseDate = item.release_date || item.aired || '';
+        var releaseDate = readField(item, f.releaseDate) || item.release_date || item.aired || item.released_on || '';
         var japanese = item.japanese || item.japanese_title || '';
         var type = item.type || '';
-        var studios = item.studios || item.producers || '';
+        var studios = item.studios || item.producers || item.studio || '';
         var duration = item.duration || '';
 
         setText('#detailBreadcrumb', title);
@@ -954,13 +1017,14 @@
         var posterEl = document.querySelector('#detailPoster');
         if (posterEl) {
             posterEl.setAttribute('data-hd-title', title);
-            posterEl.style.backgroundImage = 'url("' + (poster ? posterHi(poster) : fallbackPoster(title)) + '")';
-            enrichHdPosters(posterEl);
+            posterEl.style.backgroundImage = 'url("' + (poster ? posterSrc(poster, source) : fallbackPoster(title)) + '")';
+            if (source !== 'donghua') enrichHdPosters(posterEl);
         }
 
         var watchEl = document.querySelector('#detailWatch');
         if (watchEl && id) {
-            watchEl.href = './anime-watching.html?anime=' + encodeURIComponent(id);
+            watchEl.href = './anime-watching.html?anime=' + encodeURIComponent(id) +
+                (source === 'donghua' ? '&source=donghua' : '');
         }
 
         var episodeBox = document.querySelector('#detailEpisodeList');
@@ -981,7 +1045,9 @@
                     var a = document.createElement('a');
                     var epSlug = ep.slug || ep.episode_slug || ep.episodeId || ep.id || '';
                     var label = ep.episode || ep.title || epSlug;
-                    a.href = './anime-watching.html?anime=' + encodeURIComponent(id) + (epSlug ? '&ep=' + encodeURIComponent(epSlug) : '');
+                    a.href = './anime-watching.html?anime=' + encodeURIComponent(id) +
+                        (epSlug ? '&ep=' + encodeURIComponent(epSlug) : '') +
+                        (source === 'donghua' ? '&source=donghua' : '');
                     a.textContent = label;
                     episodeBox.appendChild(a);
                 });
@@ -991,6 +1057,7 @@
 
     function loadDetail() {
         var id = getDetailId();
+        var source = new URLSearchParams(window.location.search).get('source') === 'donghua' ? 'donghua' : 'anime';
         var watchEl = document.querySelector('#detailWatch');
 
         if (!id) {
@@ -999,10 +1066,11 @@
             return;
         }
 
-        request('detail', { id: id }).then(function (response) {
-            return unwrap(response, cfg().dataPath);
+        request(endpointFor(source, 'detail'), { id: id }).then(function (response) {
+            var dataPath = source === 'donghua' ? (cfg().donghua || {}).dataPath : cfg().dataPath;
+            return unwrap(response, dataPath);
         }).then(function (item) {
-            fillDetail(item || {}, id);
+            fillDetail(item || {}, id, source);
         }).catch(function (error) {
             console.error('Gagal memuat detail:', error);
 
@@ -1075,6 +1143,28 @@
 
     function buildServerOptions(data) {
         var options = [];
+        var streaming = data.streaming || {};
+        var mainStream = streaming.main_url || {};
+
+        if (mainStream.url) {
+            options.push({
+                label: 'Stream Utama - ' + (mainStream.name || 'Default'),
+                quality: 'Default',
+                server: mainStream.name || 'Default',
+                main: true,
+                url: mainStream.url
+            });
+        }
+
+        (streaming.servers || []).forEach(function (server) {
+            if (!server.url || server.url === mainStream.url) return;
+            options.push({
+                label: server.name || 'Server ' + (options.length + 1),
+                quality: '',
+                server: server.name || '',
+                url: server.url
+            });
+        });
 
         if (data.defaultStreamingUrl) {
             options.push({
@@ -1230,10 +1320,11 @@
         });
     }
 
-    function loadEpisodeVideo(episodeSlug, noticeEl, serverWrap, iframeWrap, iframeEl) {
+    function loadEpisodeVideo(episodeSlug, noticeEl, serverWrap, iframeWrap, iframeEl, source) {
         if (noticeEl) noticeEl.textContent = 'Memuat video & daftar server...';
-        request('episode', { episodeId: episodeSlug }).then(function (res) {
-            var data = unwrap(res, cfg().dataPath) || {};
+        request(endpointFor(source, 'episode'), { episodeId: episodeSlug }).then(function (res) {
+            var dataPath = source === 'donghua' ? (cfg().donghua || {}).dataPath : cfg().dataPath;
+            var data = unwrap(res, dataPath) || {};
             var title = data.episode || data.title || episodeSlug;
             setText('.breadcrumb__links span', title);
 
@@ -1261,6 +1352,7 @@
         var params = new URLSearchParams(window.location.search);
         var animeSlug = params.get('anime') || params.get('id');
         var episodeSlug = params.get('ep') || params.get('episode');
+        var source = params.get('source') === 'donghua' ? 'donghua' : 'anime';
 
         var iframeWrap = document.getElementById('iframePlayerWrap');
         var iframeEl = document.getElementById('videoIframe');
@@ -1276,9 +1368,10 @@
         }
 
         if (animeSlug) {
-            request('detail', { id: animeSlug }).then(function (res) {
-                var data = unwrap(res, cfg().dataPath) || {};
-                var episodes = data.episode_lists || data.episodeList || data.episodes || [];
+            request(endpointFor(source, 'detail'), { id: animeSlug }).then(function (res) {
+                var dataPath = source === 'donghua' ? (cfg().donghua || {}).dataPath : cfg().dataPath;
+                var data = unwrap(res, dataPath) || {};
+                var episodes = data.episode_lists || data.episodes_list || data.episodeList || data.episodes || [];
 
                 if (!Array.isArray(episodes) || !episodes.length) {
                     if (noticeEl) noticeEl.textContent = 'Daftar episode tidak ditemukan.';
@@ -1294,17 +1387,18 @@
                         var epSlug = ep.slug || ep.episode_slug || ep.episodeId || ep.id;
                         var label = ep.episode || ep.title || epSlug;
                         var isActive = epSlug === activeEp ? ' active' : '';
-                        html += '<a href="?anime=' + encodeURIComponent(animeSlug) + '&ep=' + encodeURIComponent(epSlug) + '" class="' + isActive + '">' + esc(label) + '</a>';
+                        html += '<a href="?anime=' + encodeURIComponent(animeSlug) + '&ep=' + encodeURIComponent(epSlug) +
+                            (source === 'donghua' ? '&source=donghua' : '') + '" class="' + isActive + '">' + esc(label) + '</a>';
                     });
                     epWrap.innerHTML = html;
                 }
 
-                loadEpisodeVideo(activeEp, noticeEl, serverWrap, iframeWrap, iframeEl);
+                loadEpisodeVideo(activeEp, noticeEl, serverWrap, iframeWrap, iframeEl, source);
             }).catch(function (err) {
                 if (noticeEl) noticeEl.textContent = 'Gagal memuat episode: ' + err.message;
             });
         } else if (episodeSlug) {
-            loadEpisodeVideo(episodeSlug, noticeEl, serverWrap, iframeWrap, iframeEl);
+            loadEpisodeVideo(episodeSlug, noticeEl, serverWrap, iframeWrap, iframeEl, source);
         }
     }
 
