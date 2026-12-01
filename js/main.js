@@ -32,17 +32,57 @@
         $(this).css('background-image', 'url(' + bg + ')');
     });
 
-    // Pencarian cepat (beranda & katalog memakai satu form yang sama)
-    $('#homeSearchForm').on('submit', function (e) {
-        e.preventDefault();
-        var q = $('#homeSearchInput').val().trim();
-        if (!q) return;
+    // Pencarian dipindahkan ke ikon kaca pembesar di header.
+    $('.home-help').remove();
 
-        var url = './categories.html?q=' + encodeURIComponent(q);
-        var filter = $('#apiFilterSelect').length ? $('#apiFilterSelect').val() : '';
-        if (filter && filter !== 'all') url += '&filter=' + encodeURIComponent(filter);
-        if (new URLSearchParams(window.location.search).get('source') === 'donghua') url += '&source=donghua';
-        window.location.href = url;
+    if (!$('.header-search-switch').length) {
+        $('.header__right').append('<button type="button" class="header-search-switch" aria-label="Cari anime"><i class="fa fa-search"></i></button>');
+    }
+
+    var $nav = $('.header__menu.mobile-menu > ul');
+    if ($nav.length) {
+        $nav.find('li[data-header-categories]').remove();
+        $nav.append(
+            '<li data-header-categories><a href="#">Kategori <span class="arrow_carrot-down"></span></a>' +
+            '<ul class="dropdown">' +
+            '<li><a href="./categories.html?filter=all">Semua Anime</a></li>' +
+            '<li><a href="./categories.html?filter=ongoing">Anime Ongoing</a></li>' +
+            '<li><a href="./categories.html?filter=completed">Anime Tamat</a></li>' +
+            '<li><a href="./categories.html?source=donghua&filter=all">Donghua</a></li>' +
+            '</ul></li>'
+        );
+    }
+
+    if (!$('#headerSearchModal').length) {
+        $('body').append(
+            '<div id="headerSearchModal" class="search-model" aria-hidden="true">' +
+            '<div class="search-close-switch"><span><i class="icon_close"></i></span></div>' +
+            '<form id="headerSearchForm" class="search-model-form" role="search">' +
+            '<input id="headerSearchInput" type="search" placeholder="Cari anime atau donghua..." aria-label="Cari anime atau donghua">' +
+            '</form></div>'
+        );
+    }
+
+    $(document).on('click', '.header-search-switch', function (event) {
+        event.preventDefault();
+        $('#headerSearchModal').fadeIn(200).attr('aria-hidden', 'false');
+        setTimeout(function () { $('#headerSearchInput').trigger('focus'); }, 220);
+    });
+
+    $(document).on('click', '.search-close-switch', function () {
+        $('#headerSearchModal').fadeOut(200).attr('aria-hidden', 'true');
+    });
+
+    $(document).on('keydown', function (event) {
+        if (event.key === 'Escape') $('#headerSearchModal').fadeOut(200).attr('aria-hidden', 'true');
+    });
+
+    $(document).on('submit', '#headerSearchForm', function (event) {
+        event.preventDefault();
+        var q = $('#headerSearchInput').val().trim();
+        if (!q) return;
+        var source = new URLSearchParams(window.location.search).get('source') === 'donghua' ? 'donghua' : '';
+        window.location.href = './categories.html?q=' + encodeURIComponent(q) + (source ? '&source=donghua' : '');
     });
 
     // Tampilkan kata kunci yang sedang dipakai di kolom pencarian
