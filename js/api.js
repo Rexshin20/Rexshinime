@@ -1453,13 +1453,8 @@
         box.innerHTML = statusHtml(source === 'donghua' ? 'Memuat Donghua...' : 'Memuat Anime...');
 
         if (source === 'donghua') {
-            Promise.all([
-                request(endpointFor('donghua', 'ongoing'), null, { page: page }).catch(function () { return null; }),
-                request(endpointFor('donghua', 'latest'), null, { page: page }).catch(function () { return null; })
-            ]).then(function (responses) {
-                var ongoing = responses[0] ? pickArraySmart(responses[0], 'ongoing_donghua') : [];
-                var latest = responses[1] ? pickArraySmart(responses[1], 'latest_donghua') : [];
-                var merged = flattenRows(ongoing.concat(latest));
+            request(endpointFor('donghua', 'latest'), null, { page: page }).then(function (response) {
+                var merged = flattenRows(pickArraySmart(response, 'latest_donghua'));
                 var seen = {};
                 var rows = merged.filter(function (item) {
                     var id = String(item && (item.slug || item.id) || '');
@@ -1489,7 +1484,10 @@
                 if (!id || seen[id]) return false;
                 seen[id] = true;
                 return true;
-            }).slice(0, 12);
+            });
+
+            var offset = (page - 1) * 12;
+            rows = rows.slice(offset, offset + 12);
 
             if (!rows.length) {
                 box.innerHTML = statusHtml('Belum ada anime untuk halaman ini.');
