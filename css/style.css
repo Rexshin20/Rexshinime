@@ -3367,3 +3367,32 @@ img {
 		font-size: 18px;
 	}
 }
+
+/* Final clean-homepage overrides */
+#homeCleanGrid {
+	display: grid !important;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 22px 14px;
+	margin: 0 !important;
+}
+
+#homeCleanGrid > [class*="col-"] {
+	width: 100% !important;
+	max-width: none !important;
+	padding: 0 !important;
+}
+
+#homeCleanGrid .product__item { margin-bottom: 0; }
+#homeCleanGrid .product__item__pic { height: auto; aspect-ratio: 2 / 3; }
+
+@media only screen and (max-width: 991px) {
+	#homeCleanGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+
+@media only screen and (max-width: 767px) {
+	#homeCleanGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 18px 12px; }
+	.home-source-tabs { justify-content: flex-start; }
+	.home-source-tabs button { flex: 1; }
+	.header__logo { padding: 15px 0 12px; }
+	.header__right { z-index: 20; }
+}
