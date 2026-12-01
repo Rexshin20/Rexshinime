@@ -3136,3 +3136,71 @@ img {
 		font-size: 13px;
 	}
 }
+
+@media only screen and (max-width: 767px) {
+	#apiList,
+	#donghuaOngoingGrid,
+	#donghuaLatestGrid,
+	#trendingGrid,
+	#popularGrid,
+	#recentGrid,
+	#liveGrid,
+	#recentlyUpdated {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 18px 12px;
+		margin-left: 0;
+		margin-right: 0;
+	}
+
+	#apiList > [class*="col-"],
+	#donghuaOngoingGrid > [class*="col-"],
+	#donghuaLatestGrid > [class*="col-"],
+	#trendingGrid > [class*="col-"],
+	#popularGrid > [class*="col-"],
+	#recentGrid > [class*="col-"],
+	#liveGrid > [class*="col-"],
+	#recentlyUpdated > [class*="col-"] {
+		width: auto;
+		max-width: none;
+		padding-left: 0;
+		padding-right: 0;
+	}
+
+	#apiList .product__item,
+	#donghuaOngoingGrid .product__item,
+	#donghuaLatestGrid .product__item,
+	#trendingGrid .product__item,
+	#popularGrid .product__item,
+	#recentGrid .product__item,
+	#liveGrid .product__item,
+	#recentlyUpdated .product__item {
+		margin-bottom: 0;
+		min-width: 0;
+	}
+
+	#apiList .product__item__pic,
+	#donghuaOngoingGrid .product__item__pic,
+	#donghuaLatestGrid .product__item__pic,
+	#trendingGrid .product__item__pic,
+	#popularGrid .product__item__pic,
+	#recentGrid .product__item__pic,
+	#liveGrid .product__item__pic,
+	#recentlyUpdated .product__item__pic {
+		height: auto;
+		aspect-ratio: 2 / 3;
+	}
+
+	#apiPagination {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 4px;
+	}
+
+	#apiPagination a {
+		min-width: 36px;
+		min-height: 36px;
+		line-height: 36px;
+	}
+}

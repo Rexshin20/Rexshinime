@@ -111,6 +111,10 @@ poster Donghua yang terbatas ke file gambar di `anichin.moe`, karena host terseb
 menolak gambar jika dimuat langsung dari situs lain. `python -m http.server` tidak
 menyediakan route proxy tersebut.
 
+GitHub Pages tidak menjalankan server Node. Poster Donghua disimpan sebagai aset
+statis di `img/donghua-posters/`. Untuk memperbarui paket itu dari semua halaman API
+yang tersedia, jalankan `node scripts/sync-donghua-posters.js`, lalu commit dan push hasilnya.
+
 ## 8. Menambah bagian / endpoint baru
 
 Misalnya API kamu punya endpoint: home, terbaru, ongoing, tamat, populer, movie,

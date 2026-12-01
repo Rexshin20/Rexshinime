@@ -24,13 +24,23 @@
             (source === 'donghua' ? '&source=donghua' : '');
     }
 
-    function posterSrc(url, source) {
+    function posterSrc(url, source, id) {
         if (!url) return '';
         if (source !== 'donghua') return posterHi(url);
 
         var host = String(window.location && window.location.hostname || '');
         var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0';
-        return isLocal ? '/_poster?url=' + encodeURIComponent(url) : url;
+        if (isLocal) return '/_poster?url=' + encodeURIComponent(url);
+
+        var extension = '';
+        try {
+            extension = new URL(url).pathname.match(/\.(?:jpe?g|png|webp)$/i);
+        } catch (error) {
+            return url;
+        }
+        return id && extension
+            ? './img/donghua-posters/' + encodeURIComponent(id) + extension[0].toLowerCase()
+            : url;
     }
 
     function esc(value) {
@@ -496,14 +506,17 @@
 
         var href = detailUrl(id, source);
         var placeholder = fallbackPoster(title);
-        var posterFull = poster ? posterSrc(poster, source) : placeholder;
-        var fallback = "this.onerror=null;this.src='" + esc(placeholder) + "'";
+        var posterFull = poster ? posterSrc(poster, source, id) : placeholder;
+        var fallback = poster
+            ? "if(this.dataset.posterFallback!=='1'){this.dataset.posterFallback='1';this.src='" + esc(poster) + "'}else{this.onerror=null;this.src='" + esc(placeholder) + "'}"
+            : "this.onerror=null;this.src='" + esc(placeholder) + "'";
 
         var html = '<div class="col-lg-4 col-md-6 col-sm-6">';
         html += '<div class="product__item">';
         html += '<a class="product__item__pic" href="' + href + '">';
         html += '<img src="' + esc(posterFull) + '" alt="' + esc(title) + '" loading="lazy"' +
             ' data-anime-id="' + esc(id) + '" data-hd-title="' + esc(title) + '"' +
+            (poster ? ' data-poster-fallback="0"' : '') +
             (fallback ? ' onerror="' + fallback + '"' : '') + '>';
         if (episodes) html += '<div class="ep">' + esc(episodes) + '</div>';
         if (rating) html += '<div class="view"><i class="fa fa-star"></i> ' + esc(rating) + '</div>';
@@ -525,7 +538,7 @@
         var episodes = readField(item, f.episodes) || item.episode_count || item.total_episode || '';
         var rating = readField(item, f.rating) || item.score || '';
         var href = detailUrl(id, source);
-        var posterFull = poster ? posterSrc(poster, source) : fallbackPoster(title);
+        var posterFull = poster ? posterSrc(poster, source, id) : fallbackPoster(title);
 
         var html = '<a class="product__sidebar__view__item set-bg" href="' + href + '"' +
             ' data-hd-title="' + esc(title) + '"' +
@@ -661,22 +674,35 @@
         if (options.source === 'donghua' && (options.endpoint === 'all' || options.endpoint === 'list')) {
             var ongoingEndpoint = endpointFor('donghua', 'ongoing');
             var completedEndpoint = endpointFor('donghua', 'completed');
+            var targetPage = parseInt(options.query && options.query.page, 10) || 1;
+            var combined = [];
+            var seen = {};
+            var latestHasMore = false;
 
-            return Promise.all([
-                request(ongoingEndpoint, null, { page: 1 }),
-                request(completedEndpoint, null, { page: 1 })
-            ]).then(function (responses) {
-                var ongoing = pickArraySmart(responses[0], 'ongoing_donghua');
-                var completed = pickArraySmart(responses[1], 'completed_donghua');
-                var seen = {};
+            function loadPage(page) {
+                return Promise.all([
+                    request(ongoingEndpoint, null, { page: page }),
+                    request(completedEndpoint, null, { page: page })
+                ]).then(function (responses) {
+                    var ongoing = pickArraySmart(responses[0], 'ongoing_donghua');
+                    var completed = pickArraySmart(responses[1], 'completed_donghua');
+                    latestHasMore = ongoing.length >= 30 || completed.length >= 30;
 
-                return flattenRows(ongoing.concat(completed).filter(function (row) {
-                    var slug = String(row && (row.slug || row.id) || '');
-                    if (!slug || seen[slug]) return false;
-                    seen[slug] = true;
-                    return true;
-                }));
-            });
+                    flattenRows(ongoing.concat(completed)).forEach(function (row) {
+                        var slug = String(row && (row.slug || row.id) || '');
+                        if (!slug || seen[slug]) return;
+                        seen[slug] = true;
+                        combined.push(row);
+                    });
+
+                    if (page < targetPage && (ongoing.length || completed.length)) return loadPage(page + 1);
+
+                    combined.hasMore = latestHasMore;
+                    return combined;
+                });
+            }
+
+            return loadPage(1);
         }
 
         var endpoint = endpointFor(options.source, options.endpoint || 'list');
@@ -904,6 +930,7 @@
 
         return listData(options).then(function (semua) {
             var total = semua.length;
+            var hasMore = Boolean(semua.hasMore);
             var rows = semua;
             var render = pickRenderer(options.type);
 
@@ -922,7 +949,7 @@
             target.innerHTML = rows.map(function (item) { return render(item, options.source); }).join('');
             if (options.endpoint === 'all' && options.source !== 'donghua') enrichPosters(target);
             enrichHdPosters(target);
-            if (typeof onDone === 'function') onDone(rows, total);
+            if (typeof onDone === 'function') onDone(rows, total, hasMore);
         }).catch(function (error) {
             if (options.endpoint === 'search' && options.query && options.query.q) {
                 return fallbackSearch(target, options, pickRenderer(options.type), onDone);
@@ -1015,7 +1042,7 @@
         var posterEl = document.querySelector('#detailPoster');
         if (posterEl) {
             posterEl.setAttribute('data-hd-title', title);
-            posterEl.style.backgroundImage = 'url("' + (poster ? posterSrc(poster, source) : fallbackPoster(title)) + '")';
+            posterEl.style.backgroundImage = 'url("' + (poster ? posterSrc(poster, source, id) : fallbackPoster(title)) + '")';
             enrichHdPosters(posterEl);
         }
 

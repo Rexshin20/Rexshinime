@@ -209,16 +209,18 @@
                     options.offset = (catalogPage - 1) * PAGE_SIZE;
                     options.limit = PAGE_SIZE;
                 } else if (catalogSource === 'donghua' && catalogEndpoint === 'all') {
+                    options.query = { page: Math.ceil(catalogPage / 3) };
                     options.offset = (catalogPage - 1) * PAGE_SIZE;
                     options.limit = PAGE_SIZE;
                 } else {
                     options.query = { page: catalogPage };
                 }
 
-                window.AnimeAPI.loadList('#apiList', options, function (rows, total) {
+                window.AnimeAPI.loadList('#apiList', options, function (rows, total, apiHasMore) {
                     var punyaHalamanBerikut;
                     if (clientPaged) {
                         punyaHalamanBerikut = (total || rows.length) > catalogPage * PAGE_SIZE;
+                        if (catalogSource === 'donghua') punyaHalamanBerikut = punyaHalamanBerikut || apiHasMore;
                     } else {
                         punyaHalamanBerikut = !q && rows.length >= PAGE_SIZE;
                     }
