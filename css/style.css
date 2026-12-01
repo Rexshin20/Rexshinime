@@ -1441,23 +1441,61 @@ ol {
 }
 
 .anime__details__episodes a {
-	display: inline-block;
-	font-size: 15px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 42px;
+	font-size: 13px;
+	line-height: 18px;
+	text-align: center;
 	color: #ffffff;
 	background: rgba(255, 255, 255, 0.2);
-	padding: 10px 20px;
+	padding: 8px 10px;
 	border-radius: 4px;
-	margin-right: 15px;
-	margin-bottom: 20px;
+	margin: 0;
 	-webkit-transition: all, 0.3s;
 	-o-transition: all, 0.3s;
 	transition: all, 0.3s;
 }
 
-.anime__details__episodes a:hover,
-.anime__details__episodes a.active {
-	color: #000000;
-	background: #ffffff;
+#detailEpisodeList,
+#episodeList {
+	max-height: 360px;
+	overflow-y: auto;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 10px;
+	padding: 6px 8px 6px 0;
+	scrollbar-width: thin;
+}
+
+#detailEpisodeList .section-title,
+#episodeList .section-title {
+	grid-column: 1 / -1;
+	margin-bottom: 6px;
+}
+
+@media only screen and (max-width: 991px) {
+	#detailEpisodeList,
+	#episodeList {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		max-height: 420px;
+	}
+}
+
+@media only screen and (max-width: 479px) {
+	#detailEpisodeList,
+	#episodeList {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		max-height: 390px;
+		gap: 8px;
+	}
+
+	#detailEpisodeList .anime__details__episodes a,
+	#episodeList a {
+		font-size: 11px;
+		padding: 7px 6px;
+	}
 }
 
 /*---------------------
@@ -2511,18 +2549,20 @@ ol {
 	.anime__review__item__text {
 		padding: 18px 20px 20px;
 	}
-}/* ===== Rexshinime white-red theme overrides ===== */
+}
+
+/* ===== Rexshinime white-red theme overrides ===== */
 html, body { background: #0a0a0a !important; }
 h1, h2, h3, h4, h5, h6 { color: #ffffff !important; }
 a { color: #ffffff; }
 a:hover { color: #e53637; }
-.brand-link { text-decoration: none; display: inline-block; }
-.brand-text { color: #ffffff; font-family: "Oswald", sans-serif; font-size: 26px; font-weight: 700; letter-spacing: .5px; }
+.brand-link { text-decoration: none, display: inline-block; }
+.brand-text { color: #ffffff, font-family: "Oswald", sans-serif, font-size: 26px, font-weight: 700, letter-spacing: .5px; }
 .brand-text span { color: #e53637; }
-.home-chips a { color: #ffffff; border: 1px solid #e53637; }
-.home-chips a:hover { background: #e53637; color: #ffffff; }
-.home-search button, .primary-btn, .site-btn, .follow-btn, .watch-btn { background: #e53637; color: #ffffff; border-color: #e53637; }
-.label, .ep, .view, .product__pagination a.current-page { background: #e53637; color: #ffffff; }
+.home-chips a { color: #ffffff, border: 1px solid #e53637; }
+.home-chips a:hover { background: #e53637, color: #ffffff; }
+.home-search button, .primary-btn, .site-btn, .follow-btn, .watch-btn { background: #e53637, color: #ffffff, border-color: #e53637; }
+.label, .ep, .view, .product__pagination a.current-page { background: #e53637, color: #ffffff; }
 .breadcrumb__links a, .breadcrumb__links span { color: #ffffff; }
 .product__item__text h5 a { color: #ffffff; }
 .product__item__text h5 a:hover { color: #e53637; }
@@ -2845,7 +2885,7 @@ img {
 		font-size: 13px;
 		padding: 9px 13px;
 		margin-right: 8px;
-		margin-bottom: 10px;
+		margin-bottom: 20px;
 	}
 
 	.anime__video__player {
@@ -3202,5 +3242,75 @@ img {
 		min-width: 36px;
 		min-height: 36px;
 		line-height: 36px;
+	}
+}
+
+/* Donghua homepage grid and pagination styles */
+
+#donghuaHomeGrid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 24px 18px;
+	margin-left: 0;
+	margin-right: 0;
+}
+
+#donghuaHomeGrid > [class*="col-"] {
+	width: 100%;
+	max-width: none;
+	padding-left: 0;
+	padding-right: 0;
+}
+
+#donghuaHomeGrid .product__item {
+	margin-bottom: 0;
+}
+
+#donghuaHomeGrid .product__item__pic {
+	height: auto;
+	aspect-ratio: 2 / 3;
+}
+
+.donghua-home-pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 8px;
+	margin-top: 28px;
+}
+
+.donghua-home-pagination button {
+	width: 42px;
+	height: 42px;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.08);
+	color: #ffffff;
+	font-weight: 700;
+	cursor: pointer;
+	transition: all 0.2s ease;
+}
+
+.donghua-home-pagination button:hover,
+.donghua-home-pagination button.active {
+	background: #e53637;
+	border-color: #e53637;
+}
+
+@media only screen and (max-width: 991px) {
+	#donghuaHomeGrid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media only screen and (max-width: 767px) {
+	#donghuaHomeGrid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 18px 12px;
+	}
+
+	.donghua-home-pagination button {
+		width: 38px;
+		height: 38px;
 	}
 }

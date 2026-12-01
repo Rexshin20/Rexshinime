@@ -97,13 +97,11 @@ window.ANIME_API = {
         }
     },
 
-    /* Bagian beranda: section anime lama tetap, Donghua ditambahkan di bawah */
+    /* Bagian beranda: section anime lama tetap, Donghua memakai grid khusus */
     sections: [
         { container: '#trendingGrid', endpoint: 'home', dataPath: 'data.ongoing.animeList', limit: 6 },
         { container: '#popularGrid',  endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 },
         { container: '#recentGrid',   endpoint: 'home', dataPath: 'data.ongoing.animeList', limit: 6 },
-        { container: '#liveGrid',     endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 },
-        { container: '#donghuaOngoingGrid', endpoint: 'ongoing', source: 'donghua', query: { page: 1 }, dataPath: 'ongoing_donghua', limit: 6 },
-        { container: '#donghuaLatestGrid', endpoint: 'latest', source: 'donghua', query: { page: 1 }, dataPath: 'latest_donghua', limit: 6 }
+        { container: '#liveGrid',     endpoint: 'home', dataPath: 'data.completed.animeList', limit: 6 }
     ]
 };

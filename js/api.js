@@ -1427,11 +1427,67 @@
         }
     }
 
+    function loadDonghuaHome(page, onDone) {
+        var box = document.querySelector('#donghuaHomeGrid');
+        var pagination = document.querySelector('#donghuaHomePagination');
+        page = Math.max(1, Math.min(5, parseInt(page, 10) || 1));
+
+        if (!box) {
+            if (typeof onDone === 'function') onDone([]);
+            return;
+        }
+
+        box.innerHTML = statusHtml('Memuat Donghua...');
+
+        var ongoingUrl = endpointFor('donghua', 'ongoing');
+        var latestUrl = endpointFor('donghua', 'latest');
+
+        Promise.all([
+            request(ongoingUrl, null, { page: page }),
+            request(latestUrl, null, { page: page })
+        ]).then(function (responses) {
+            var ongoing = pickArraySmart(responses[0], 'ongoing_donghua');
+            var latest = pickArraySmart(responses[1], 'latest_donghua');
+            var seen = {};
+
+            var rows = flattenRows(ongoing.concat(latest)).filter(function (item) {
+                var id = String(item && (item.slug || item.id) || '');
+                if (!id || seen[id]) return false;
+                seen[id] = true;
+                return true;
+            }).slice(0, 12);
+
+            if (!rows.length) {
+                box.innerHTML = statusHtml('Belum ada Donghua untuk halaman ini.');
+            } else {
+                box.innerHTML = rows.map(function (item) {
+                    return renderCard(item, 'donghua');
+                }).join('');
+                enrichHdPosters(box);
+            }
+
+            if (pagination) {
+                pagination.querySelectorAll('[data-page]').forEach(function (button) {
+                    var active = parseInt(button.getAttribute('data-page'), 10) === page;
+                    button.classList.toggle('active', active);
+                    if (active) button.setAttribute('aria-current', 'page');
+                    else button.removeAttribute('aria-current');
+                });
+            }
+
+            if (typeof onDone === 'function') onDone(rows);
+        }).catch(function (error) {
+            box.innerHTML = errorHtml(error);
+            if (typeof onDone === 'function') onDone([]);
+        });
+    }
+
     window.AnimeAPI = {
         fetch: request,
         readField: readField,
         renderCard: renderCard,
         loadSections: loadSections,
+        loadDonghuaHome: loadDonghuaHome,
         loadHero: loadHero,
         loadRecentlyUpdated: loadRecentlyUpdated,
         loadList: loadList,

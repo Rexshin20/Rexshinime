@@ -116,6 +116,16 @@
         // Halaman depan: baris-baris anime (dari config.sections)
         window.AnimeAPI.loadSections();
 
+        if ($('#donghuaHomeGrid').length && window.AnimeAPI.loadDonghuaHome) {
+            window.AnimeAPI.loadDonghuaHome(1);
+            $(document).on('click', '#donghuaHomePagination [data-page]', function (event) {
+                event.preventDefault();
+                var page = parseInt($(this).attr('data-page'), 10) || 1;
+                window.AnimeAPI.loadDonghuaHome(page);
+                $('#donghuaHomeGrid').get(0).scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+
         // Bandung "Recently Updated"
         window.AnimeAPI.loadRecentlyUpdated &&
             window.AnimeAPI.loadRecentlyUpdated(document.getElementById('recentlyUpdated'));
