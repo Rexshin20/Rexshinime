@@ -341,10 +341,10 @@
             homeSource = source;
             homePage = page;
             $('#homeCleanTitle').text(source === 'donghua' ? 'Donghua Terbaru' : 'Anime Ongoing');
-            $('.home-source-tabs button').removeClass('active');
-            $('.home-source-tabs button[data-source="' + source + '"]').addClass('active');
-            $('#homeCleanPagination button').removeClass('active').removeAttr('aria-current');
-            $('#homeCleanPagination button[data-page="' + page + '"]').addClass('active').attr('aria-current', 'page');
+            $('.home-source-tabs button').removeClass('active').css({ 'background': 'rgba(255,255,255,.08)', 'border-color': 'rgba(255,255,255,.18)', 'color': '#ffffff' });
+            $('.home-source-tabs button[data-source="' + source + '"]').addClass('active').css({ 'background': '#e53637', 'border-color': '#e53637', 'color': '#ffffff' });
+            $('#homeCleanPagination button').removeClass('active').removeAttr('aria-current').css({ 'background': 'rgba(255,255,255,.08)', 'border-color': 'rgba(255,255,255,.18)', 'color': '#ffffff' });
+            $('#homeCleanPagination button[data-page="' + page + '"]').addClass('active').attr('aria-current', 'page').css({ 'background': '#e53637', 'border-color': '#e53637', 'color': '#ffffff' });
 
             if (window.AnimeAPI && window.AnimeAPI.loadHomeClean) {
                 window.AnimeAPI.loadHomeClean('#homeCleanGrid', source, page);
