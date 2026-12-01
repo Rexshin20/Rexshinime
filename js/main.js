@@ -315,8 +315,10 @@
         }
 
         var $oldProduct = $('.product.spad').first();
-        if ($oldProduct.length && !$('.home-clean').length) {
-            $oldProduct.before(
+        var $hero = $('.hero').first();
+        var $cleanHost = $hero.length ? $hero : $oldProduct;
+        if ($cleanHost.length && !$('.home-clean').length) {
+            $cleanHost.after(
                 '<section class="recent spad home-clean">' +
                 '<div class="container">' +
                 '<div class="trending__product">' +

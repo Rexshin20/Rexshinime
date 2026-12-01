@@ -1441,14 +1441,12 @@
 
         if (source === 'donghua') {
             Promise.all([
-                request(endpointFor('donghua', 'ongoing'), null, { page: page }),
-                request(endpointFor('donghua', 'latest'), null, { page: page })
+                request(endpointFor('donghua', 'ongoing'), null, { page: page }).catch(function () { return null; }),
+                request(endpointFor('donghua', 'latest'), null, { page: page }).catch(function () { return null; })
             ]).then(function (responses) {
-                var merged = flattenRows(
-                    pickArraySmart(responses[0], 'ongoing_donghua').concat(
-                        pickArraySmart(responses[1], 'latest_donghua')
-                    )
-                );
+                var ongoing = responses[0] ? pickArraySmart(responses[0], 'ongoing_donghua') : [];
+                var latest = responses[1] ? pickArraySmart(responses[1], 'latest_donghua') : [];
+                var merged = flattenRows(ongoing.concat(latest));
                 var seen = {};
                 var rows = merged.filter(function (item) {
                     var id = String(item && (item.slug || item.id) || '');
