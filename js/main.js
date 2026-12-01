@@ -32,20 +32,16 @@
         $(this).css('background-image', 'url(' + bg + ')');
     });
 
-    // Pencarian dipindahkan ke ikon kaca pembesar di header.
+    // Header tunggal: hapus menu lama, lalu pasang satu struktur konsisten di semua halaman.
     $('.home-help').remove();
-
-    if (!$('.header-search-switch').length) {
-        $('.header__right').append('<button type="button" class="header-search-switch" aria-label="Cari anime"><i class="fa fa-search"></i></button>');
-    }
 
     var $nav = $('.header__menu.mobile-menu > ul');
     if ($nav.length) {
-        $nav.find('li[data-header-categories]').remove();
-        $nav.append(
-            '<li data-header-categories><a href="#">Kategori <span class="arrow_carrot-down"></span></a>' +
+        $nav.html(
+            '<li class="' + (window.location.pathname.endsWith('/index.html') || window.location.pathname === '/' ? 'active' : '') + '"><a href="./index.html">Beranda</a></li>' +
+            '<li><a href="#" class="header-category-link">Kategori <span class="arrow_carrot-down"></span></a>' +
             '<ul class="dropdown">' +
-            '<li><a href="./categories.html?filter=all">Semua Anime</a></li>' +
+            '<li><a href="./categories.html?filter=all">Semua Konten</a></li>' +
             '<li><a href="./categories.html?filter=ongoing">Anime Ongoing</a></li>' +
             '<li><a href="./categories.html?filter=completed">Anime Tamat</a></li>' +
             '<li><a href="./categories.html?source=donghua&filter=all">Donghua</a></li>' +
@@ -53,43 +49,55 @@
         );
     }
 
+    var $headerRight = $('.header__right');
+    $headerRight.find('.header-search-switch').remove();
+    $headerRight.append('<button type="button" class="header-search-switch" aria-label="Cari anime atau donghua"><i class="fa fa-search"></i></button>');
+
     if (!$('#headerSearchModal').length) {
         $('body').append(
-            '<div id="headerSearchModal" class="search-model" aria-hidden="true">' +
-            '<div class="search-close-switch"><span><i class="icon_close"></i></span></div>' +
-            '<form id="headerSearchForm" class="search-model-form" role="search">' +
-            '<input id="headerSearchInput" type="search" placeholder="Cari anime atau donghua..." aria-label="Cari anime atau donghua">' +
-            '</form></div>'
+            '<div id="headerSearchModal" class="search-model header-search-modal" aria-hidden="true">' +
+            '<button type="button" class="search-close-switch" aria-label="Tutup pencarian"><i class="icon_close"></i></button>' +
+            '<form id="headerSearchForm" class="search-model-form header-search-form" role="search">' +
+            '<div class="header-search-title">Cari Konten</div>' +
+            '<div class="header-search-row">' +
+            '<input id="headerSearchInput" type="search" placeholder="Ketik judul anime atau donghua..." aria-label="Cari anime atau donghua" autocomplete="off">' +
+            '<select id="headerSearchSource" aria-label="Jenis pencarian">' +
+            '<option value="anime">Anime</option>' +
+            '<option value="donghua">Donghua</option>' +
+            '</select>' +
+            '<button type="submit" class="header-search-submit"><i class="fa fa-search"></i><span>Cari</span></button>' +
+            '</div></form></div>'
         );
     }
 
+    var params = new URLSearchParams(window.location.search);
+    var currentSource = params.get('source') === 'donghua' ? 'donghua' : 'anime';
+    $('#headerSearchSource').val(currentSource);
+
     $(document).on('click', '.header-search-switch', function (event) {
         event.preventDefault();
-        $('#headerSearchModal').fadeIn(200).attr('aria-hidden', 'false');
-        setTimeout(function () { $('#headerSearchInput').trigger('focus'); }, 220);
+        $('#headerSearchModal').stop(true, true).fadeIn(180).attr('aria-hidden', 'false');
+        setTimeout(function () { $('#headerSearchInput').trigger('focus'); }, 200);
     });
 
     $(document).on('click', '.search-close-switch', function () {
-        $('#headerSearchModal').fadeOut(200).attr('aria-hidden', 'true');
+        $('#headerSearchModal').stop(true, true).fadeOut(180).attr('aria-hidden', 'true');
     });
 
     $(document).on('keydown', function (event) {
-        if (event.key === 'Escape') $('#headerSearchModal').fadeOut(200).attr('aria-hidden', 'true');
+        if (event.key === 'Escape') $('#headerSearchModal').stop(true, true).fadeOut(180).attr('aria-hidden', 'true');
     });
 
     $(document).on('submit', '#headerSearchForm', function (event) {
         event.preventDefault();
         var q = $('#headerSearchInput').val().trim();
-        if (!q) return;
-        var source = new URLSearchParams(window.location.search).get('source') === 'donghua' ? 'donghua' : '';
-        window.location.href = './categories.html?q=' + encodeURIComponent(q) + (source ? '&source=donghua' : '');
+        if (!q) {
+            $('#headerSearchInput').trigger('focus');
+            return;
+        }
+        var source = $('#headerSearchSource').val() === 'donghua' ? '&source=donghua' : '';
+        window.location.href = './categories.html?q=' + encodeURIComponent(q) + source;
     });
-
-    // Tampilkan kata kunci yang sedang dipakai di kolom pencarian
-    if ($('#homeSearchInput').length) {
-        var currentQ = new URLSearchParams(window.location.search).get('q');
-        if (currentQ) $('#homeSearchInput').val(currentQ);
-    }
 
     /*------------------
 		Navigation
