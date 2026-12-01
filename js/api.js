@@ -1466,18 +1466,14 @@
                 box.innerHTML = rows.length
                     ? rows.map(function (item) { return renderCard(item, 'donghua'); }).join('')
                     : statusHtml('Belum ada Donghua untuk halaman ini.');
-                enrichHdPosters(box);
             }).catch(function (error) {
                 box.innerHTML = errorHtml(error);
             });
             return;
         }
 
-        request('ongoing', null, { page: page }).catch(function () {
-            return request('home');
-        }).then(function (response) {
-            var merged = pickArraySmart(response, 'data.animeList');
-            if (!merged.length) merged = pickArraySmart(response, 'data.ongoing.animeList');
+        request('home').then(function (response) {
+            var merged = pickArraySmart(response, 'data.ongoing.animeList');
             var seen = {};
             var rows = merged.filter(function (item) {
                 var id = String(item && (item.animeId || item.slug || item.id) || '');
@@ -1495,7 +1491,6 @@
             }
 
             box.innerHTML = rows.map(function (item) { return renderCard(item, 'anime'); }).join('');
-            enrichHdPosters(box);
         }).catch(function (error) {
             box.innerHTML = errorHtml(error);
         });
