@@ -265,6 +265,63 @@
         if ($('#iframePlayerWrap').length && window.AnimeAPI.loadWatch) {
             window.AnimeAPI.loadWatch();
         }
+
+        var $oldProduct = $('.product.spad').first();
+        if ($oldProduct.length && !$('.home-clean').length) {
+            $oldProduct.before(
+                '<section class="recent spad home-clean">' +
+                '<div class="container">' +
+                '<div class="trending__product">' +
+                '<div class="row home-source-row">' +
+                '<div class="col-lg-8 col-md-8 col-sm-8"><div class="section-title"><h4 id="homeCleanTitle">Anime Ongoing</h4></div></div>' +
+                '<div class="col-lg-4 col-md-4 col-sm-4"><div class="home-source-tabs" aria-label="Jenis konten">' +
+                '<button type="button" class="active" data-source="anime">Anime</button>' +
+                '<button type="button" data-source="donghua">Donghua</button>' +
+                '</div></div>' +
+                '</div>' +
+                '<div class="row" id="homeCleanGrid"></div>' +
+                '<div class="home-clean-pagination" id="homeCleanPagination" aria-label="Paginasi beranda">' +
+                '<button type="button" data-page="1" class="active" aria-current="page">1</button>' +
+                '<button type="button" data-page="2">2</button>' +
+                '<button type="button" data-page="3">3</button>' +
+                '<button type="button" data-page="4">4</button>' +
+                '<button type="button" data-page="5">5</button>' +
+                '</div>' +
+                '</div></div></section>'
+            );
+        }
+
+        $('.product.spad').hide();
+        $('section.recent.spad').not('.home-clean').hide();
+
+        var homeSource = 'anime';
+        var homePage = 1;
+
+        function loadHomeClean(source, page) {
+            homeSource = source;
+            homePage = page;
+            $('#homeCleanTitle').text(source === 'donghua' ? 'Donghua Terbaru' : 'Anime Ongoing');
+            $('.home-source-tabs button').removeClass('active');
+            $('.home-source-tabs button[data-source="' + source + '"]').addClass('active');
+            $('#homeCleanPagination button').removeClass('active').removeAttr('aria-current');
+            $('#homeCleanPagination button[data-page="' + page + '"]').addClass('active').attr('aria-current', 'page');
+
+            if (window.AnimeAPI && window.AnimeAPI.loadHomeClean) {
+                window.AnimeAPI.loadHomeClean('#homeCleanGrid', source, page);
+            }
+        }
+
+        $(document).on('click', '.home-source-tabs button', function (event) {
+            event.preventDefault();
+            loadHomeClean($(this).attr('data-source'), 1);
+        });
+
+        $(document).on('click', '#homeCleanPagination button', function (event) {
+            event.preventDefault();
+            loadHomeClean(homeSource, parseInt($(this).attr('data-page'), 10) || 1);
+        });
+
+        loadHomeClean('anime', 1);
     }
 
 })(jQuery);

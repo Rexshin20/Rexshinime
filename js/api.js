@@ -1427,6 +1427,63 @@
         }
     }
 
+    function loadHomeClean(containerSelector, source, page) {
+        var box = document.querySelector(containerSelector);
+        page = Math.max(1, Math.min(5, parseInt(page, 10) || 1));
+        if (!box) return;
+
+        box.innerHTML = statusHtml(source === 'donghua' ? 'Memuat Donghua...' : 'Memuat Anime...');
+
+        if (source === 'donghua') {
+            Promise.all([
+                request(endpointFor('donghua', 'ongoing'), null, { page: page }),
+                request(endpointFor('donghua', 'latest'), null, { page: page })
+            ]).then(function (responses) {
+                var merged = flattenRows(
+                    pickArraySmart(responses[0], 'ongoing_donghua').concat(
+                        pickArraySmart(responses[1], 'latest_donghua')
+                    )
+                );
+                var seen = {};
+                var rows = merged.filter(function (item) {
+                    var id = String(item && (item.slug || item.id) || '');
+                    if (!id || seen[id]) return false;
+                    seen[id] = true;
+                    return true;
+                }).slice(0, 12);
+
+                box.innerHTML = rows.length
+                    ? rows.map(function (item) { return renderCard(item, 'donghua'); }).join('')
+                    : statusHtml('Belum ada Donghua untuk halaman ini.');
+                enrichHdPosters(box);
+            }).catch(function (error) {
+                box.innerHTML = errorHtml(error);
+            });
+            return;
+        }
+
+        request('ongoing', null, { page: page }).then(function (response) {
+            var merged = pickArraySmart(response, 'data.animeList');
+            var seen = {};
+            var rows = merged.filter(function (item) {
+                var id = String(item && (item.animeId || item.slug || item.id) || '');
+                if (!id || seen[id]) return false;
+                seen[id] = true;
+                return true;
+            }).slice(0, 12);
+
+            if (!rows.length) {
+                box.innerHTML = statusHtml('Belum ada anime untuk halaman ini.');
+                return;
+            }
+
+            box.innerHTML = rows.map(function (item) { return renderCard(item, 'anime'); }).join('');
+            enrichHdPosters(box);
+        }).catch(function (error) {
+            box.innerHTML = errorHtml(error);
+        });
+    }
+
     function loadDonghuaHome(page, onDone) {
         var box = document.querySelector('#donghuaHomeGrid');
         var pagination = document.querySelector('#donghuaHomePagination');
@@ -1488,6 +1545,7 @@
         renderCard: renderCard,
         loadSections: loadSections,
         loadDonghuaHome: loadDonghuaHome,
+        loadHomeClean: loadHomeClean,
         loadHero: loadHero,
         loadRecentlyUpdated: loadRecentlyUpdated,
         loadList: loadList,
