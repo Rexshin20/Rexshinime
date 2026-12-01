@@ -578,7 +578,7 @@
 
                 var render = pickRenderer(section.type);
                 box.innerHTML = rows.map(function (item) { return render(item, section.source); }).join('');
-                if (section.source !== 'donghua') enrichHdPosters(box);
+                enrichHdPosters(box);
             }).catch(function (error) {
                 box.innerHTML = errorHtml(error);
             });
@@ -890,10 +890,8 @@
             }
 
             target.innerHTML = results.map(function (item) { return render(item, options.source); }).join('');
-            if (options.source !== 'donghua') {
-                enrichPosters(target);
-                enrichHdPosters(target);
-            }
+            enrichPosters(target);
+            enrichHdPosters(target);
             if (typeof onDone === 'function') onDone(results, results.length);
         }).catch(function () {
             target.innerHTML = statusHtml('Pencarian sedang terganggu. Coba lagi sebentar.');
@@ -923,7 +921,7 @@
 
             target.innerHTML = rows.map(function (item) { return render(item, options.source); }).join('');
             if (options.endpoint === 'all' && options.source !== 'donghua') enrichPosters(target);
-            if (options.source !== 'donghua') enrichHdPosters(target);
+            enrichHdPosters(target);
             if (typeof onDone === 'function') onDone(rows, total);
         }).catch(function (error) {
             if (options.endpoint === 'search' && options.query && options.query.q) {
@@ -1018,7 +1016,7 @@
         if (posterEl) {
             posterEl.setAttribute('data-hd-title', title);
             posterEl.style.backgroundImage = 'url("' + (poster ? posterSrc(poster, source) : fallbackPoster(title)) + '")';
-            if (source !== 'donghua') enrichHdPosters(posterEl);
+            enrichHdPosters(posterEl);
         }
 
         var watchEl = document.querySelector('#detailWatch');
