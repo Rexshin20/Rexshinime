@@ -114,32 +114,34 @@
         }
         headerSearchTimer = setTimeout(function () {
             $('#headerSearchResults').html('<div class="header-search-hint">Mencari "' + $('<div>').text(q).html() + '"...</div>');
-            var endpoint = source === 'donghua'
-                ? '/donghua/search/' + encodeURIComponent(q) + '/1'
-                : '/search/' + encodeURIComponent(q);
-            fetch('https://www.sankavollerei.web.id/anime' + endpoint)
+            fetch('./img/home-catalog.json', { cache: 'no-store' })
                 .then(function (res) { return res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status)); })
-                .then(function (json) {
-                    var rows = [];
-                    if (Array.isArray(json)) rows = json;
-                    else Object.keys(json).forEach(function (key) { if (Array.isArray(json[key])) rows = rows.concat(json[key]); });
-                    rows = rows.slice(0, 8);
+                .then(function (catalog) {
+                    var rows = (source === 'donghua' ? (catalog.donghua || []) : (catalog.anime || []));
+                    if (source !== 'donghua' && !rows.length) {
+                        document.querySelectorAll('.product__item').forEach(function (card) {
+                            var titleEl = card.querySelector('h5 a');
+                            var title = titleEl ? titleEl.textContent.trim() : '';
+                            if (title) rows.push({ title: title, slug: '', status: 'Anime', poster: '' });
+                        });
+                    }
+                    rows = rows.filter(function (row) { return (row.title || '').toLowerCase().indexOf(q.toLowerCase()) !== -1; }).slice(0, 8);
                     if (!rows.length) {
                         $('#headerSearchResults').html('<div class="header-search-hint">Tidak ada hasil untuk kata itu.</div>');
                         return;
                     }
                     $('#headerSearchResults').html(rows.map(function (row) {
                         var title = row.title || 'Tanpa Judul';
-                        var slug = row.slug || row.animeId || row.id || '';
+                        var slug = row.slug || '';
                         var poster = row.poster || '';
                         var detail = './anime-details.html?id=' + encodeURIComponent(slug) + (source === 'donghua' ? '&source=donghua' : '');
                         return '<a class="header-search-result" href="' + detail + '">' +
-                            (poster ? '<img src="' + poster + '" alt="">' : '<span class="header-search-fallback">' + $('<div>').text(title.charAt(0)).html() + '</span>') +
+                            (poster ? '<img src="' + poster + '" alt="">' : '<span class="header-search-fallback">' + title.charAt(0) + '</span>') +
                             '<span><strong>' + $('<div>').text(title).html() + '</strong><small>' + (row.status || (source === 'donghua' ? 'Donghua' : 'Anime')) + '</small></span>' +
                             '</a>';
                     }).join(''));
                 }).catch(function () {
-                    $('#headerSearchResults').html('<div class="header-search-hint">Pencarian API sedang tidak tersedia. Tekan Cari untuk membuka katalog.</div>');
+                    $('#headerSearchResults').html('<div class="header-search-hint">Tidak ada hasil lokal.</div>');
                 });
         }, 350);
     });

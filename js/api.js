@@ -1450,49 +1450,50 @@
             : (window.innerWidth <= 991
                 ? 'display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:22px 14px!important;margin:0!important;width:100%!important'
                 : 'display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:22px 14px!important;margin:0!important;width:100%!important'));
-        box.innerHTML = statusHtml(source === 'donghua' ? 'Memuat Donghua...' : 'Memuat Anime...');
 
-        if (source === 'donghua') {
-            request(endpointFor('donghua', 'latest'), null, { page: page }).then(function (response) {
-                var merged = flattenRows(pickArraySmart(response, 'latest_donghua'));
-                var seen = {};
-                var rows = merged.filter(function (item) {
-                    var id = String(item && (item.slug || item.id) || '');
-                    if (!id || seen[id]) return false;
-                    seen[id] = true;
-                    return true;
-                }).slice(0, 12);
-
-                box.innerHTML = rows.length
-                    ? rows.map(function (item) { return renderCard(item, 'donghua'); }).join('')
-                    : statusHtml('Belum ada Donghua untuk halaman ini.');
-            }).catch(function (error) {
-                box.innerHTML = errorHtml(error);
+        if (source === 'anime') {
+            var staticCards = [];
+            document.querySelectorAll('.product__item').forEach(function (card) {
+                var titleEl = card.querySelector('h5 a');
+                var title = titleEl ? titleEl.textContent.trim() : '';
+                var pic = card.querySelector('.product__item__pic');
+                var poster = '';
+                if (pic) {
+                    var img = pic.querySelector('img');
+                    poster = img ? img.src : (pic.getAttribute('data-setbg') || pic.style.backgroundImage || '');
+                }
+                if (title && staticCards.every(function (item) { return item.title !== title; })) {
+                    staticCards.push({ title: title, poster: poster });
+                }
             });
+
+            var animeRows = staticCards.slice((page - 1) * 12, page * 12);
+            if (!animeRows.length) {
+                box.innerHTML = statusHtml('Belum ada data Anime.');
+            } else {
+                box.innerHTML = animeRows.map(function (item) {
+                    var placeholder = fallbackPoster(item.title);
+                    return '<div class="col-lg-4 col-md-6 col-sm-6"><div class="product__item">' +
+                        '<a class="product__item__pic" href="./categories.html"><img src="' + esc(item.poster || placeholder) + '" alt="' + esc(item.title) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + esc(placeholder) + '\'"><div class="ep">Ongoing</div></a>' +
+                        '<div class="product__item__text"><h5><a href="./categories.html">' + esc(item.title) + '</a></h5></div></div></div>';
+                }).join('');
+            }
             return;
         }
 
-        request('home').then(function (response) {
-            var merged = pickArraySmart(response, 'data.ongoing.animeList');
-            var seen = {};
-            var rows = merged.filter(function (item) {
-                var id = String(item && (item.animeId || item.slug || item.id) || '');
-                if (!id || seen[id]) return false;
-                seen[id] = true;
-                return true;
-            });
-
-            var offset = (page - 1) * 12;
-            rows = rows.slice(offset, offset + 12);
-
-            if (!rows.length) {
-                box.innerHTML = statusHtml('Belum ada anime untuk halaman ini.');
-                return;
-            }
-
-            box.innerHTML = rows.map(function (item) { return renderCard(item, 'anime'); }).join('');
-        }).catch(function (error) {
-            box.innerHTML = errorHtml(error);
+        fetch('./img/home-catalog.json', { cache: 'no-store' }).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        }).then(function (catalog) {
+            var rows = (catalog.donghua || []).slice((page - 1) * 12, page * 12);
+            box.innerHTML = rows.length ? rows.map(function (item) {
+                var poster = item.poster || fallbackPoster(item.title);
+                return '<div class="col-lg-4 col-md-6 col-sm-6"><div class="product__item">' +
+                    '<a class="product__item__pic" href="./anime-details.html?id=' + encodeURIComponent(item.slug) + '&source=donghua"><img src="' + esc(poster) + '" alt="' + esc(item.title) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + esc(fallbackPoster(item.title)) + '\'"><div class="ep">Donghua</div></a>' +
+                    '<div class="product__item__text"><h5><a href="./anime-details.html?id=' + encodeURIComponent(item.slug) + '&source=donghua">' + esc(item.title) + '</a></h5></div></div></div>';
+            }).join('') : statusHtml('Belum ada Donghua untuk halaman ini.');
+        }).catch(function () {
+            box.innerHTML = statusHtml('Belum ada data Donghua.');
         });
     }
 
