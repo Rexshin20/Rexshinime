@@ -115,6 +115,20 @@ GitHub Pages tidak menjalankan server Node. Poster Donghua disimpan sebagai aset
 statis di `img/donghua-posters/`. Untuk memperbarui paket itu dari semua halaman API
 yang tersedia, jalankan `node scripts/sync-donghua-posters.js`, lalu commit dan push hasilnya.
 
+### Proxy API lokal (bebas CORS)
+
+Saat halaman dibuka lewat `node _server.js` di `localhost` / `127.0.0.1`
+(atau port `8000`), `js/config.js` otomatis mengarahkan semua request API ke
+proxy lokal `/_api/...`. Server meneruskan request ke
+`https://www.sankavollerei.web.id/anime/...`, jadi browser tidak kena CORS.
+
+- Data tetap diambil dari API asli, termasuk URL stream player. Tidak ada data
+  statis pengganti untuk daftar anime/Donghua.
+- Response listing di-cache **30 detik** di memori server. Endpoint `episode`
+  dan `server` tidak di-cache karena URL stream bisa berubah/kedaluwarsa.
+- Saat di-host statis (mis. GitHub Pages), `config.js` langsung memakai API
+  asli karena tidak ada server Node yang menyediakan `/_api`.
+
 ## 8. Menambah bagian / endpoint baru
 
 Misalnya API kamu punya endpoint: home, terbaru, ongoing, tamat, populer, movie,

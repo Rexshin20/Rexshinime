@@ -2,13 +2,24 @@
     KONFIGURASI API  —  ANIME + DONGHUA
     ============================================================ */
 
+var isLocalServer = (function () {
+    var location = (typeof window !== 'undefined' && window.location) || {};
+    var hostname = location.hostname || '';
+    return hostname === 'localhost' || hostname === '127.0.0.1' ||
+        hostname === '0.0.0.0' || (location.protocol === 'http:' && location.port === '8000');
+})();
+
 window.ANIME_API = {
 
-    /* Base URL API (tanpa / di akhir) */
-    baseUrl: 'https://www.sankavollerei.web.id',
+    /*
+     * Kalau dibuka lewat `node _server.js`, semua request API lewat proxy
+     * lokal (/_api) supaya bebas CORS. Kalau di-host statis (mis. GitHub
+     * Pages), request langsung ke API asli.
+     */
+    baseUrl: isLocalServer ? '' : 'https://www.sankavollerei.web.id',
 
     /* Prefix path API */
-    basePath: '/anime',
+    basePath: isLocalServer ? '/_api/anime' : '/anime',
 
     /* API key / token (kosongkan jika tidak butuh) */
     apiKey: '',

@@ -182,9 +182,19 @@
         var attempts = 0;
         var promise;
 
+        var REQUEST_TIMEOUT = 8000;
+
         function performRequest() {
             attempts++;
-            return fetch(url, { headers: headers }).then(function (response) {
+            // Batasi waktu tunggu supaya API yang tidak merespons tidak
+            // membuat halaman macet di "Memuat data..." selamanya.
+            var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            var timer = controller ? setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT) : null;
+            var opts = { headers: headers };
+            if (controller) opts.signal = controller.signal;
+
+            return fetch(url, opts).then(function (response) {
+                if (timer) clearTimeout(timer);
                 if (!response.ok) {
                     if ((response.status === 500 || response.status === 429) && attempts < 3) {
                         return new Promise(function (resolve) {
@@ -194,6 +204,9 @@
                     throw new Error('HTTP ' + response.status + ' (' + url + ')');
                 }
                 return response.json();
+            }, function (error) {
+                if (timer) clearTimeout(timer);
+                throw error;
             });
         }
 
@@ -225,6 +238,22 @@
         }
 
         return String(genres);
+    }
+
+    function textValue(value) {
+        if (value === undefined || value === null) return '';
+        if (Array.isArray(value)) {
+            return value.map(textValue).filter(Boolean).join('\n\n');
+        }
+        if (typeof value === 'object') {
+            if (Array.isArray(value.paragraphs)) {
+                return value.paragraphs.map(textValue).filter(Boolean).join('\n\n');
+            }
+            if (value.paragraphs) return textValue(value.paragraphs);
+            if (value.text) return textValue(value.text);
+            return '';
+        }
+        return String(value);
     }
 
     function posterHi(url) {
@@ -632,7 +661,7 @@
                 var id = readField(item, f.id) || item.slug || item.id || '';
                 var title = readField(item, f.title) || 'Anime';
                 var poster = readField(item, f.poster) || item.thumb || item.poster || '';
-                var desc = readField(item, f.description) || 'Tonton anime sub Indo terbaru dan terpopuler.';
+                var desc = textValue(readField(item, f.description)) || 'Tonton anime sub Indo terbaru dan terpopuler.';
                 var label = item.current_episode || (i === 0 ? 'Trending' : i === 1 ? 'Populer' : 'Terbaru');
                 var detailUrl = './anime-details.html?id=' + encodeURIComponent(id);
                 var bg = poster ? posterHi(poster) : fallbackPoster(title);
@@ -1019,7 +1048,7 @@
     function setText(selector, value) {
         var el = document.querySelector(selector);
         if (el && value !== '' && value !== undefined && value !== null) {
-            el.textContent = Array.isArray(value) ? value.join(', ') : value;
+            el.textContent = textValue(value);
         }
     }
 
@@ -1027,7 +1056,7 @@
         var f = fieldsFor(source);
         var title = readField(item, f.title) || item.japanese_title || 'Tanpa Judul';
         var poster = readField(item, f.poster) || item.thumb || item.poster;
-        var description = readField(item, f.description) || item.sinopsis || '';
+        var description = textValue(readField(item, f.description) || item.sinopsis || '');
         var genres = normalizeGenres(readField(item, f.genres));
         var status = readField(item, f.status) || '';
         var epList = item.episode_lists || item.episodes_list || item.episodeList || item.episodes || [];
@@ -1451,49 +1480,26 @@
                 ? 'display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:22px 14px!important;margin:0!important;width:100%!important'
                 : 'display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:22px 14px!important;margin:0!important;width:100%!important'));
 
-        if (source === 'anime') {
-            var staticCards = [];
-            document.querySelectorAll('.product__item').forEach(function (card) {
-                var titleEl = card.querySelector('h5 a');
-                var title = titleEl ? titleEl.textContent.trim() : '';
-                var pic = card.querySelector('.product__item__pic');
-                var poster = '';
-                if (pic) {
-                    var img = pic.querySelector('img');
-                    poster = img ? img.src : (pic.getAttribute('data-setbg') || pic.style.backgroundImage || '');
-                }
-                if (title && staticCards.every(function (item) { return item.title !== title; })) {
-                    staticCards.push({ title: title, poster: poster });
-                }
-            });
+        box.innerHTML = statusHtml('Memuat data...');
 
-            var animeRows = staticCards.slice((page - 1) * 12, page * 12);
-            if (!animeRows.length) {
-                box.innerHTML = statusHtml('Belum ada data Anime.');
-            } else {
-                box.innerHTML = animeRows.map(function (item) {
-                    var placeholder = fallbackPoster(item.title);
-                    return '<div class="col-lg-4 col-md-6 col-sm-6"><div class="product__item">' +
-                        '<a class="product__item__pic" href="./categories.html"><img src="' + esc(item.poster || placeholder) + '" alt="' + esc(item.title) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + esc(placeholder) + '\'"><div class="ep">Ongoing</div></a>' +
-                        '<div class="product__item__text"><h5><a href="./categories.html">' + esc(item.title) + '</a></h5></div></div></div>';
-                }).join('');
+        var endpoint = endpointFor(source, 'ongoing');
+        var dataPath = source === 'donghua' ? 'ongoing_donghua' : 'data.animeList';
+
+        request(endpoint, null, { page: page }).then(function (response) {
+            var rows = flattenRows(pickArraySmart(response, dataPath)).slice(0, 12);
+            if (!rows.length) {
+                box.innerHTML = statusHtml(source === 'donghua'
+                    ? 'Belum ada Donghua untuk halaman ini.'
+                    : 'Belum ada Anime untuk halaman ini.');
+                return;
             }
-            return;
-        }
 
-        fetch('./img/home-catalog.json', { cache: 'no-store' }).then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-        }).then(function (catalog) {
-            var rows = (catalog.donghua || []).slice((page - 1) * 12, page * 12);
-            box.innerHTML = rows.length ? rows.map(function (item) {
-                var poster = item.poster || fallbackPoster(item.title);
-                return '<div class="col-lg-4 col-md-6 col-sm-6"><div class="product__item">' +
-                    '<a class="product__item__pic" href="./anime-details.html?id=' + encodeURIComponent(item.slug) + '&source=donghua"><img src="' + esc(poster) + '" alt="' + esc(item.title) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + esc(fallbackPoster(item.title)) + '\'"><div class="ep">Donghua</div></a>' +
-                    '<div class="product__item__text"><h5><a href="./anime-details.html?id=' + encodeURIComponent(item.slug) + '&source=donghua">' + esc(item.title) + '</a></h5></div></div></div>';
-            }).join('') : statusHtml('Belum ada Donghua untuk halaman ini.');
-        }).catch(function () {
-            box.innerHTML = statusHtml('Belum ada data Donghua.');
+            box.innerHTML = rows.map(function (item) {
+                return renderCard(item, source);
+            }).join('');
+            enrichHdPosters(box);
+        }).catch(function (error) {
+            box.innerHTML = errorHtml(error);
         });
     }
 
