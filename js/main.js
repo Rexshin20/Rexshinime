@@ -221,6 +221,9 @@
     --------------------*/
     $('select').niceSelect();
 
+    /* Kategori pakai native select sekali panah, tanpa panah nice-select dobel. */
+    $('#apiFilterSelect').niceSelect('destroy');
+
     /*------------------
         Scroll To Top
     --------------------*/
