@@ -182,7 +182,9 @@
         var attempts = 0;
         var promise;
 
-        var REQUEST_TIMEOUT = 8000;
+        // GitHub Pages memanggil API lintas domain. Di jaringan seluler request
+        // pertama kadang lambat; beri ruang lalu retry sekali untuk error jaringan.
+        var REQUEST_TIMEOUT = 15000;
 
         function performRequest() {
             attempts++;
@@ -196,9 +198,9 @@
             return fetch(url, opts).then(function (response) {
                 if (timer) clearTimeout(timer);
                 if (!response.ok) {
-                    if ((response.status === 500 || response.status === 429) && attempts < 3) {
+                    if ((response.status === 500 || response.status === 429 || response.status === 502 || response.status === 503 || response.status === 504) && attempts < 2) {
                         return new Promise(function (resolve) {
-                            setTimeout(resolve, attempts * 800);
+                            setTimeout(resolve, attempts * 700);
                         }).then(performRequest);
                     }
                     throw new Error('HTTP ' + response.status + ' (' + url + ')');
@@ -206,6 +208,11 @@
                 return response.json();
             }, function (error) {
                 if (timer) clearTimeout(timer);
+                if (attempts < 2 && error && error.name !== 'AbortError') {
+                    return new Promise(function (resolve) {
+                        setTimeout(resolve, attempts * 700);
+                    }).then(performRequest);
+                }
                 throw error;
             });
         }
@@ -602,7 +609,11 @@
     }
 
     function errorHtml(error) {
-        return statusHtml('Gagal memuat data: ' + error.message);
+        var message = error && error.name === 'AbortError'
+            ? 'Server terlalu lama merespons. Periksa koneksi lalu coba lagi.'
+            : 'Koneksi ke server sedang terganggu. Periksa internet lalu coba lagi.';
+        return '<div class="col-lg-12"><p class="api-status api-status-error">' + esc(message) +
+            ' <button type="button" class="api-retry-button">Coba lagi</button></p></div>';
     }
 
     // ---------- Halaman depan ----------
@@ -1481,11 +1492,13 @@
                 : 'display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:22px 14px!important;margin:0!important;width:100%!important'));
 
         box.innerHTML = statusHtml('Memuat data...');
+        box.setAttribute('data-request-key', source + ':' + page);
 
         var endpoint = endpointFor(source, 'ongoing');
         var dataPath = source === 'donghua' ? 'ongoing_donghua' : 'data.animeList';
 
         request(endpoint, null, { page: page }).then(function (response) {
+            if (box.getAttribute('data-request-key') !== source + ':' + page) return;
             var rows = flattenRows(pickArraySmart(response, dataPath)).slice(0, 12);
             if (!rows.length) {
                 box.innerHTML = statusHtml(source === 'donghua'
@@ -1499,6 +1512,7 @@
             }).join('');
             enrichHdPosters(box);
         }).catch(function (error) {
+            if (box.getAttribute('data-request-key') !== source + ':' + page) return;
             box.innerHTML = errorHtml(error);
         });
     }

@@ -778,6 +778,26 @@ ol {
 	padding: 10px 0;
 }
 
+.api-status-error {
+	line-height: 1.7;
+}
+
+.api-retry-button {
+	margin: 10px 0 0 8px;
+	padding: 8px 14px;
+	border: 0;
+	border-radius: 6px;
+	background: #e53637;
+	color: #fff;
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.api-retry-button:active {
+	transform: scale(.97);
+}
+
 .product__item__text .api-card-desc {
 	color: #b7b7b7;
 	font-size: 13px;

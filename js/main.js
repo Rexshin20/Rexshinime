@@ -39,7 +39,7 @@
     if ($nav.length) {
         $nav.html(
             '<li class="' + (window.location.pathname.endsWith('/index.html') || window.location.pathname === '/' ? 'active' : '') + '"><a href="./index.html">Beranda</a></li>' +
-            '<li><a href="#" class="header-category-link">Kategori <span class="arrow_carrot-down"></span></a>' +
+            '<li><a href="#" class="header-category-link">Kategori</a>' +
             '<ul class="dropdown">' +
             '<li><a href="./categories.html?filter=all">Semua Konten</a></li>' +
             '<li><a href="./categories.html?filter=ongoing">Anime Ongoing</a></li>' +
@@ -469,6 +469,11 @@
         $(document).on('click', '#homeCleanPagination button', function (event) {
             event.preventDefault();
             loadHomeClean(homeSource, parseInt($(this).attr('data-page'), 10) || 1);
+        });
+
+        $(document).on('click', '#homeCleanGrid .api-retry-button', function (event) {
+            event.preventDefault();
+            loadHomeClean(homeSource, homePage);
         });
 
         loadHomeClean('anime', 1);
