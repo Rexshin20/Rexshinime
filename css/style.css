@@ -430,6 +430,11 @@ ol {
 	display: none;
 }
 
+/* Slicknav menambahkan panah dropdown sendiri; sembunyikan ikon sumber yang ikut tersalin. */
+.slicknav_nav .header-category-link .arrow_carrot-down {
+	display: none;
+}
+
 /*---------------------
   Hero
 -----------------------*/
