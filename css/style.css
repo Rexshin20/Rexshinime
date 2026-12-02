@@ -3582,19 +3582,28 @@ img {
 
 	#mobile-menu-wrap .slicknav_menu {
 		position: static;
+		display: flex !important;
+		align-items: flex-start;
+		justify-content: flex-end;
+		gap: 10px;
+		padding: 0;
 	}
 
 	#mobile-menu-wrap .slicknav_btn {
-		position: absolute !important;
-		right: 15px !important;
-		top: 12px !important;
+		position: relative !important;
+		float: none !important;
+		right: auto !important;
+		top: auto !important;
+		order: 2;
+		margin: 12px 15px 0 0 !important;
 	}
 
 	#mobile-menu-wrap .header-search-switch {
-		position: absolute;
-		right: 192px;
-		top: 12px;
+		position: relative;
+		order: 1;
+		margin: 12px 0 0;
 		width: 42px;
 		height: 42px;
+		border-radius: 8px;
 	}
 }
