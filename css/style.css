@@ -3560,6 +3560,15 @@ img {
 
 #apiFilterSelect + .nice-select { display: none !important; }
 
+/* Kartu grid beranda harus mengisi track grid; class Bootstrap col-lg-2 membatasi lebarnya. */
+#homeCleanGrid > [class*="col-"] {
+	width: auto !important;
+	max-width: none !important;
+	flex: none !important;
+	padding-left: 0 !important;
+	padding-right: 0 !important;
+}
+
 /* Letakkan pencarian tepat di kiri tombol menu pada tablet dan ponsel. */
 @media only screen and (max-width: 991px) {
 	.header__right {
