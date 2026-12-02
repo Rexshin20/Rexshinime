@@ -3602,6 +3602,7 @@ img {
 		position: relative;
 		order: 1;
 		margin: 12px 0 0;
+		transform: translateX(20px);
 		width: 42px;
 		height: 42px;
 		border-radius: 8px;
