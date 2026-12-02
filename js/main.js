@@ -189,6 +189,21 @@
         allowParentLinks: true
     });
 
+    function placeHeaderSearch() {
+        var $search = $('.header-search-switch').first();
+        var $mobileMenu = $('#mobile-menu-wrap .slicknav_menu');
+        if (!$search.length) return;
+
+        if (window.matchMedia('(max-width: 991px)').matches && $mobileMenu.length) {
+            $search.appendTo($mobileMenu);
+        } else {
+            $search.appendTo('.header__right');
+        }
+    }
+
+    placeHeaderSearch();
+    $(window).on('resize', placeHeaderSearch);
+
     /*------------------
 		Hero Slider
 	--------------------*/
