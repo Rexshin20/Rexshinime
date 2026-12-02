@@ -3188,8 +3188,8 @@ img {
 	#liveGrid,
 	#recentlyUpdated {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 18px 12px;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 16px 10px;
 		margin-left: 0;
 		margin-right: 0;
 	}
@@ -3457,4 +3457,64 @@ img {
 
 .header-search-switch:hover {
 	background: #c92a2b;
+}
+
+/* Jarak antara poster dan judul + grid poster 3 kolom di HP */
+.product__item__text {
+	margin-top: 10px;
+	padding-top: 14px;
+}
+
+@media only screen and (max-width: 767px) {
+	.product__item__text {
+		margin-top: 8px;
+		padding-top: 10px;
+	}
+
+	.product__item__text h5 {
+		font-size: 13px;
+		line-height: 18px;
+	}
+
+	#homeCleanGrid {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+		gap: 16px 10px !important;
+	}
+
+	#homeCleanGrid > [class*="col-"] {
+		width: auto !important;
+		max-width: none !important;
+		flex: none !important;
+		padding-left: 0 !important;
+		padding-right: 0 !important;
+	}
+}
+
+/* Pilihan jenis pencarian di header search harus kelihatan */
+.header-search-form .header-search-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.header-search-form .header-search-row input {
+	flex: 1 1 160px;
+	min-width: 0;
+}
+
+#headerSearchSource {
+	flex: 0 0 auto;
+	min-width: 110px;
+	height: 46px;
+	padding: 0 10px;
+	border-radius: 6px;
+	border: 1px solid #333;
+	background: #111;
+	color: #fff;
+	font-size: 15px;
+}
+
+.header-search-submit {
+	flex: 0 0 auto;
 }

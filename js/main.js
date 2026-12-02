@@ -104,6 +104,49 @@
     }
 
     var headerSearchTimer = null;
+    var headerSearchSeq = 0;
+
+    function headerSearchRows(response, source) {
+        var rows = findSearchArray(response, source);
+        return rows.map(function (row) {
+            var slug = row.animeId || row.slug || row.id || row.anime_id || '';
+            var status = row.status || row.release_day || row.last_release_date || row.type || (source === 'donghua' ? 'Donghua' : 'Anime');
+            return {
+                title: row.title || 'Tanpa Judul',
+                slug: slug,
+                poster: row.poster || row.thumb || row.posterUrl || '',
+                status: status
+            };
+        });
+    }
+
+    function findSearchArray(response, source) {
+        if (!response) return [];
+        if (Array.isArray(response)) return response;
+
+        var preferred = source === 'donghua'
+            ? [response.data, response.ongoing_donghua, response.donghua, response.results, response.animeList]
+            : [response.data && response.data.animeList, response.data && response.data.anime_list, response.data && response.data.results, response.data, response.animeList, response.results];
+
+        for (var i = 0; i < preferred.length; i++) {
+            if (Array.isArray(preferred[i])) return preferred[i];
+        }
+
+        // fallback: cari array objek berjudul di satu level
+        var keys = Object.keys(response);
+        for (var k = 0; k < keys.length; k++) {
+            var v = response[keys[k]];
+            if (Array.isArray(v) && v.length && typeof v[0] === 'object') return v;
+            if (v && typeof v === 'object' && !Array.isArray(v)) {
+                var sub = Object.keys(v);
+                for (var j = 0; j < sub.length; j++) {
+                    if (Array.isArray(v[sub[j]]) && v[sub[j]].length && typeof v[sub[j]][0] === 'object') return v[sub[j]];
+                }
+            }
+        }
+        return [];
+    }
+
     $(document).on('input', '#headerSearchInput', function () {
         var q = $(this).val().trim();
         var source = $('#headerSearchSource').val();
@@ -113,19 +156,17 @@
             return;
         }
         headerSearchTimer = setTimeout(function () {
+            var requestId = ++headerSearchSeq;
             $('#headerSearchResults').html('<div class="header-search-hint">Mencari "' + $('<div>').text(q).html() + '"...</div>');
-            fetch('./img/home-catalog.json', { cache: 'no-store' })
-                .then(function (res) { return res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status)); })
-                .then(function (catalog) {
-                    var rows = (source === 'donghua' ? (catalog.donghua || []) : (catalog.anime || []));
-                    if (source !== 'donghua' && !rows.length) {
-                        document.querySelectorAll('.product__item').forEach(function (card) {
-                            var titleEl = card.querySelector('h5 a');
-                            var title = titleEl ? titleEl.textContent.trim() : '';
-                            if (title) rows.push({ title: title, slug: '', status: 'Anime', poster: '' });
-                        });
-                    }
-                    rows = rows.filter(function (row) { return (row.title || '').toLowerCase().indexOf(q.toLowerCase()) !== -1; }).slice(0, 8);
+
+            // Cari dari API asli (anime / donghua), bukan data statis lokal.
+            var endpoint = source === 'donghua' ? 'donghuaSearch' : 'search';
+            var query = source === 'donghua' ? { q: q, page: 1 } : { q: q };
+
+            window.AnimeAPI.fetch(endpoint, null, query)
+                .then(function (response) {
+                    if (requestId !== headerSearchSeq) return; // abaikan hasil yang sudah ketinggalan
+                    var rows = headerSearchRows(response, source).slice(0, 8);
                     if (!rows.length) {
                         $('#headerSearchResults').html('<div class="header-search-hint">Tidak ada hasil untuk kata itu.</div>');
                         return;
@@ -137,11 +178,12 @@
                         var detail = './anime-details.html?id=' + encodeURIComponent(slug) + (source === 'donghua' ? '&source=donghua' : '');
                         return '<a class="header-search-result" href="' + detail + '">' +
                             (poster ? '<img src="' + poster + '" alt="">' : '<span class="header-search-fallback">' + title.charAt(0) + '</span>') +
-                            '<span><strong>' + $('<div>').text(title).html() + '</strong><small>' + (row.status || (source === 'donghua' ? 'Donghua' : 'Anime')) + '</small></span>' +
+                            '<span><strong>' + $('<div>').text(title).html() + '</strong><small>' + $('<div>').text(row.status || (source === 'donghua' ? 'Donghua' : 'Anime')).html() + '</small></span>' +
                             '</a>';
                     }).join(''));
                 }).catch(function () {
-                    $('#headerSearchResults').html('<div class="header-search-hint">Tidak ada hasil lokal.</div>');
+                    if (requestId !== headerSearchSeq) return;
+                    $('#headerSearchResults').html('<div class="header-search-hint">Tidak ada hasil untuk kata itu.</div>');
                 });
         }, 350);
     });
@@ -185,6 +227,9 @@
         Niceselect
     --------------------*/
     $('select').niceSelect();
+
+    /* Jangan sembunyikan pilihan jenis pencarian di header search. */
+    $('#headerSearchSource').niceSelect('destroy');
 
     /*------------------
         Scroll To Top

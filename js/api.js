@@ -1475,7 +1475,7 @@
         if (!box) return;
 
         box.setAttribute('style', window.innerWidth <= 767
-            ? 'display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px 12px!important;margin:0!important;width:100%!important'
+            ? 'display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px 10px!important;margin:0!important;width:100%!important'
             : (window.innerWidth <= 991
                 ? 'display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:22px 14px!important;margin:0!important;width:100%!important'
                 : 'display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:22px 14px!important;margin:0!important;width:100%!important'));
